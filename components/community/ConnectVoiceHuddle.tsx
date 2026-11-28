@@ -3142,7 +3142,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
         <header className="pr-header">
           <div className="pr-header-inner">
             <div className="pr-brand">
-              <img src="/prayer-room/prayer-emblem.png" alt="" aria-hidden className="pr-emblem" />
+              <img src="/prayer-room/plcc-logo.png" alt="" aria-hidden className="pr-emblem" />
               <div className="min-w-0">
                 <p className="pr-brand-name">PLCC KA LINK</p>
                 <p className="pr-brand-sub">{prayerWatch ? 'Prayer Call' : 'Main Prayer Room'}</p>
