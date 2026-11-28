@@ -1049,3 +1049,27 @@ export async function fetchKaLinkPasses(): Promise<Array<{ channelId: string; na
   const d = await postJson<{ passes: Array<{ channelId: string; name: string; pass: string }> }>('ka-link-passes', {}, '');
   return Array.isArray(d.passes) ? d.passes : [];
 }
+
+// ---- Ka Link lobby (Nov 28): visitors outside PLCC wait until a moderator admits them ----
+
+export type LobbyWaiting = { id: string; name: string; phone: string; waitingSince: string };
+
+/** Moderators: a 24-hour invite code for this prayer room. */
+export async function createLobbyInvite(channelId: string): Promise<{ invite: string; expiresAt: string }> {
+  return postJson<{ invite: string; expiresAt: string }>('ka-link-lobby-invite', { channelId }, 'Could not make an invite link.');
+}
+
+/** Moderators: visitors waiting to be let in, oldest first. */
+export async function fetchLobbyWaiting(channelId: string): Promise<{ waiting: LobbyWaiting[]; needsSetup: boolean }> {
+  const d = await postJson<{ waiting?: LobbyWaiting[]; needsSetup?: boolean }>('ka-link-lobby-list', { channelId }, 'Could not load the waiting room.');
+  return { waiting: Array.isArray(d.waiting) ? d.waiting : [], needsSetup: d.needsSetup === true };
+}
+
+/** Moderators: let a visitor in, or turn them away. */
+export async function decideLobbyEntry(channelId: string, requestId: string, decision: 'admit' | 'deny'): Promise<void> {
+  await postJson('ka-link-lobby-decide', { channelId, requestId, decision }, decision === 'admit' ? 'Could not let them in.' : 'Could not remove them.');
+}
+
+export function lobbyInviteUrl(channelId: string, invite: string, origin = typeof window !== 'undefined' ? window.location.origin : ''): string {
+  return `${origin}/visit/${encodeURIComponent(channelId)}?k=${encodeURIComponent(invite)}`;
+}

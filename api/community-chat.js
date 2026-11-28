@@ -9,6 +9,7 @@ import {
 } from './_utils/issueReport.js';
 import { createHash } from 'node:crypto';
 import { parseBearerAuthorization } from './_utils/memberIdentity.js';
+import { handleLobbyBridge } from './_utils/lobbyBridge.js';
 import {
   MAX_CHAT_BODY_BYTES,
   parseChatMessagesListQuery,
@@ -438,6 +439,9 @@ async function handleBridge(req, res) {
   if (String(req.query?.resource || '') === 'huddle-token-fallback') {
     return handleHuddleTokenFallback(req, res);
   }
+
+  // Ka Link lobby: visitors outside PLCC have no sign-in; moderator routes check it themselves.
+  if (await handleLobbyBridge(req, res, { json, parseJsonBody })) return;
 
   const auth = parseBearerAuthorization(req.headers?.authorization);
   if (!auth.ok) {

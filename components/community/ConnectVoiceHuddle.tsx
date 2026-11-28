@@ -52,6 +52,7 @@ import {
   PhoneCall,
   SignalLow,
   Gauge,
+  DoorOpen,
 } from 'lucide-react';
 import {
   ConnectionState,
@@ -112,6 +113,8 @@ import { AskMuteCard, AskUnmuteCard, ConductNoticeModal, ConductSheet } from '..
 import { HUDDLE_CONDUCT_TOPIC, isConductTargetId, parseConductNotice, type ConductNotice, type ConductTarget } from '../../lib/memberConduct';
 import { VAULT_URL } from '../../lib/appLinks';
 import { GuidelinesSheet, MicBlockedSheet, PrayerRequestSheet } from './PrayerRoomSheets';
+import { HuddleLobbySheet } from '../huddle/HuddleLobbySheet';
+import { fetchLobbyWaiting, type LobbyWaiting } from '../../lib/communityChatClient';
 import { isRunningInstalled } from '../../lib/installPrompt';
 import { findSanctumOverflow, isRoomFullError, OVERFLOW_DASHBOARD_URL, overflowMoveHref, type SanctumOverflow } from '../../lib/sanctumOverflow';
 import { useAuth } from '../../context/AuthContext';
@@ -547,6 +550,11 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   const [needSoundTap, setNeedSoundTap] = useState(false);
   /** Steps to let this phone use the microphone (shown after the phone blocked it). */
   const [micHelp, setMicHelp] = useState<MicBlockedHelp | null>(null);
+  /** Ka Link lobby (Nov 28): visitors outside PLCC waiting for a moderator. */
+  const [lobbyOpen, setLobbyOpen] = useState(false);
+  const [lobbyWaiting, setLobbyWaiting] = useState<LobbyWaiting[]>([]);
+  const [lobbyNeedsSetup, setLobbyNeedsSetup] = useState(false);
+  const lobbyTickRef = useRef<() => void>(() => undefined);
   const [tiles, setTiles] = useState<Tile[]>([]);
   const tilesRef = useRef<Tile[]>([]);
   tilesRef.current = tiles;
@@ -2734,8 +2742,55 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     return () => window.clearTimeout(t);
   }, [readySentAt]);
 
+  // Moderators: check the lobby every ~10 s while in the room (quicker while it's open).
+  useEffect(() => {
+    if (conn !== 'connected' || !canModerate || !channelId) {
+      setLobbyWaiting([]);
+      return undefined;
+    }
+    let stop = false;
+    let timer = 0;
+    const tick = async () => {
+      window.clearTimeout(timer);
+      if (!document.hidden) {
+        try {
+          const r = await fetchLobbyWaiting(channelId);
+          if (stop) return;
+          setLobbyWaiting(r.waiting);
+          setLobbyNeedsSetup(r.needsSetup);
+        } catch {
+          /* keep what we have; try again next time */
+        }
+      }
+      if (!stop) timer = window.setTimeout(() => void tick(), (lobbyOpenRef.current ? 5_000 : 10_000) + Math.round(Math.random() * 3_000));
+    };
+    lobbyTickRef.current = () => void tick();
+    void tick();
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+      lobbyTickRef.current = () => undefined;
+    };
+  }, [conn, canModerate, channelId]);
+  const lobbyOpenRef = useRef(lobbyOpen);
+  lobbyOpenRef.current = lobbyOpen;
+  // A new visitor is waiting: a short note for moderators (the pill stays until handled).
+  const lobbyCountRef = useRef(0);
+  useEffect(() => {
+    if (lobbyWaiting.length > lobbyCountRef.current && !lobbyOpen) {
+      const newest = lobbyWaiting[lobbyWaiting.length - 1];
+      setNotice(`${newest.name} is waiting in the lobby.`);
+    }
+    lobbyCountRef.current = lobbyWaiting.length;
+  }, [lobbyWaiting, lobbyOpen]);
+
   const letSpeak = useCallback(
     async (identity: string): Promise<boolean> => {
+      if (identity.startsWith('guest-')) {
+        // Visitors from the lobby: give them the mic directly, then lower the hand.
+        if (!(await moderate('allow-mic', identity))) return false;
+        return moderate('lower-hand', identity);
+      }
       const who = tilesRef.current.find((t) => t.identity === identity);
       if (who?.micBlocked) {
         // Ka Link can give permission, but only they can unblock the mic on their phone.
@@ -2768,6 +2823,27 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
             if (micEnabledRef.current) void toggleMic();
           }}
           onClose={() => setMuteAsked(null)}
+        />
+      ) : null}
+      {canModerate && conn === 'connected' && lobbyWaiting.length > 0 && !lobbyOpen ? (
+        <button
+          type="button"
+          onClick={() => setLobbyOpen(true)}
+          className="fixed left-1/2 top-[calc(env(safe-area-inset-top)+4.5rem)] z-[610] flex min-h-[44px] -translate-x-1/2 items-center gap-2 rounded-full bg-[#d9b45e] px-4 text-sm font-extrabold text-[#16251f] shadow-xl"
+          data-testid="ka-link-lobby-pill"
+        >
+          <DoorOpen size={16} aria-hidden />
+          {lobbyWaiting.length === 1 ? `${lobbyWaiting[0].name} is waiting` : `${lobbyWaiting.length} visitors waiting`} · Review
+        </button>
+      ) : null}
+      {lobbyOpen && canModerate ? (
+        <HuddleLobbySheet
+          channelId={channelId}
+          roomName={title}
+          waiting={lobbyWaiting}
+          needsSetup={lobbyNeedsSetup}
+          onChanged={() => lobbyTickRef.current()}
+          onClose={() => setLobbyOpen(false)}
         />
       ) : null}
       {micHelp ? (
@@ -3572,6 +3648,11 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                               <>
                                 <p className="pr-more-label">Host tools</p>
                                 <div className="pr-more-grid">
+                                  {connected ? (
+                                    <button type="button" className="pr-more-item" onClick={() => { setMoreOpen(false); setLobbyOpen(true); }} data-testid="ka-link-lobby-open">
+                                      <DoorOpen size={20} aria-hidden /> <span>Lobby{lobbyWaiting.length ? ` (${lobbyWaiting.length})` : ''} · invite visitors</span>
+                                    </button>
+                                  ) : null}
                                   {connected && !prayerWatch ? (
                                     <a href={OVERFLOW_DASHBOARD_URL} target="_blank" rel="noopener noreferrer" className="pr-more-item">
                                       <Headphones size={20} aria-hidden /> <span>Manage Overflow</span>
@@ -4348,6 +4429,15 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
               <PhoneOff size={22} />
             </button>
           </div>
+          {canModerate && conn === 'connected' ? (
+            <button
+              type="button"
+              onClick={() => setLobbyOpen(true)}
+              className="w-full min-h-[40px] sm:min-h-[44px] text-xs sm:text-sm font-bold text-[#f1d58a] flex items-center justify-center gap-1.5"
+            >
+              <DoorOpen size={15} aria-hidden /> Lobby{lobbyWaiting.length ? ` (${lobbyWaiting.length} waiting)` : ''} · invite visitors
+            </button>
+          ) : null}
           {canModerate ? (
             <button
               type="button"

@@ -1,0 +1,421 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { ConnectionState, DisconnectReason, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
+import { Hand, HandHeart, Loader2, LogOut, Mic, MicOff, Volume2 } from 'lucide-react';
+import {
+  askToJoin,
+  leaveLobby,
+  lobbyPollDelay,
+  lobbyStatus,
+  LobbyError,
+  saveTicket,
+  savedTicket,
+  type LobbyAdmission,
+  type LobbyTicket,
+} from '../lib/lobbyGuestClient';
+import {
+  huddleMicrophoneFailure,
+  huddleMicrophonePublishAllowed,
+  mergeHandMetadata,
+  micBlockedHelp,
+  nextHandNo,
+  parseHandNo,
+  parseHandRaised,
+} from '../lib/huddlePresence';
+import { isRunningInstalled } from '../lib/installPrompt';
+
+/**
+ * Ka Link lobby (Nov 28): someone outside PLCC opens a moderator's invite link, types
+ * a name and phone number, and waits until a moderator lets them in. Inside they
+ * listen and may raise a hand; a moderator's "Let them speak" turns their mic on.
+ */
+type Phase = 'form' | 'waiting' | 'room' | 'denied' | 'ended' | 'full';
+
+const shell = 'min-h-[100dvh] w-full bg-[#0f3d2c] text-[#fbf7ee] flex flex-col items-center px-5 py-8';
+const card = 'w-full max-w-md rounded-3xl bg-[#fffdf7] text-[#16251f] p-6 shadow-2xl';
+const field = 'mt-1.5 w-full min-h-[50px] rounded-2xl border border-[#eadfca] bg-[#f6f1e6] px-4 text-[16px] outline-none focus:border-[#d9b45e]';
+
+export const VisitPrayerRoom: React.FC = () => {
+  const { channelId = '' } = useParams();
+  const [params] = useSearchParams();
+  const invite = params.get('k') || '';
+  const [ticket, setTicket] = useState<LobbyTicket | null>(() => savedTicket(channelId));
+  const [phase, setPhase] = useState<Phase>(() => (savedTicket(channelId) ? 'waiting' : 'form'));
+  const [admission, setAdmission] = useState<LobbyAdmission | null>(null);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = 'PLCC Ka Link · Prayer room';
+  }, []);
+
+  // Waiting: ask every ~5 seconds until a moderator decides.
+  useEffect(() => {
+    if (phase !== 'waiting' || !ticket) return undefined;
+    let stop = false;
+    let timer = 0;
+    const tick = async () => {
+      try {
+        const s = await lobbyStatus(ticket);
+        if (stop) return;
+        setError(null);
+        if (s.status === 'admitted') {
+          setAdmission(s);
+          setPhase('room');
+          return;
+        }
+        if (s.status === 'denied') {
+          saveTicket(null, channelId);
+          setPhase('denied');
+          return;
+        }
+        if (s.status === 'left') {
+          saveTicket(null, channelId);
+          setTicket(null);
+          setPhase('form');
+          return;
+        }
+        if (s.status === 'full') setError('The prayer room is full right now. We’ll keep trying.');
+      } catch (e) {
+        if (stop) return;
+        if (e instanceof LobbyError && e.status === 404) {
+          saveTicket(null, channelId);
+          setTicket(null);
+          setPhase('form');
+          setError(e.message);
+          return;
+        }
+        setError(e instanceof Error ? e.message : 'Still trying to reach the waiting room…');
+      }
+      if (!stop) timer = window.setTimeout(tick, lobbyPollDelay(Math.random()));
+    };
+    void tick();
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, [phase, ticket, channelId]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const t = await askToJoin(channelId, invite, name.trim(), phone.trim());
+      saveTicket(t, channelId);
+      setTicket(t);
+      setPhase('waiting');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not ask to join.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const cancel = async () => {
+    if (ticket) await leaveLobby(ticket);
+    saveTicket(null, channelId);
+    setTicket(null);
+    setAdmission(null);
+    setPhase('ended');
+  };
+
+  const header = (
+    <div className="mb-6 flex flex-col items-center text-center">
+      <img src="/prayer-room/prayer-emblem.png" alt="" aria-hidden className="h-16 w-16" />
+      <p className="mt-3 text-xs font-black uppercase tracking-[0.25em] text-[#f1d58a]">PLCC Ka Link</p>
+      <h1 className="mt-1 text-2xl font-extrabold">{admission?.roomName || ticket?.roomName || 'Prayer room'}</h1>
+      <p className="mt-1 text-sm text-[#f4ecdb]/80">Promised Land Christian Center</p>
+    </div>
+  );
+
+  if (phase === 'room' && admission && ticket) {
+    return (
+      <GuestRoom
+        admission={admission}
+        name={ticket.name}
+        onLeave={() => void cancel()}
+        onDropped={() => {
+          setAdmission(null);
+          setPhase('waiting'); // asks again; still admitted, so it reconnects with a fresh pass
+        }}
+      />
+    );
+  }
+
+  return (
+    <main className={shell}>
+      {header}
+      <div className={card}>
+        {phase === 'form' ? (
+          invite ? (
+            <form onSubmit={submit} className="space-y-4">
+              <p className="text-[15px]">
+                Welcome! Tell us who you are and a moderator will let you into the prayer room.
+              </p>
+              <label className="block">
+                <span className="text-xs font-black uppercase tracking-widest text-[#4a5a52]">Your name</span>
+                <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} required enterKeyHint="next" />
+              </label>
+              <label className="block">
+                <span className="text-xs font-black uppercase tracking-widest text-[#4a5a52]">Phone number</span>
+                <input
+                  className={field}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="+256 7…"
+                  maxLength={24}
+                  required
+                  enterKeyHint="go"
+                />
+              </label>
+              {error ? <p className="text-sm font-semibold text-[#9c2a23]" role="alert">{error}</p> : null}
+              <button type="submit" disabled={busy || name.trim().length < 2 || phone.replace(/\D/g, '').length < 7} className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0f3d2c] text-base font-bold text-white disabled:opacity-50">
+                {busy ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <HandHeart size={18} aria-hidden />}
+                {busy ? 'Asking…' : 'Ask to join'}
+              </button>
+              <p className="text-xs text-[#4a5a52]">Your name and number are shown only to the prayer room’s moderators.</p>
+            </form>
+          ) : (
+            <p className="text-[15px]">This link is missing its invite code. Please ask the person who sent it for a new link.</p>
+          )
+        ) : phase === 'waiting' ? (
+          <div className="text-center" role="status" aria-live="polite">
+            <Loader2 size={34} className="mx-auto animate-spin text-[#0f3d2c]" aria-hidden />
+            <p className="mt-4 text-lg font-extrabold">Waiting to be let in…</p>
+            <p className="mt-1 text-sm text-[#3a4640]">A moderator will admit you shortly. Keep this page open.</p>
+            {error ? <p className="mt-3 text-sm font-semibold text-[#7a5a1c]">{error}</p> : null}
+            <button type="button" onClick={() => void cancel()} className="mt-5 min-h-[48px] w-full rounded-2xl border border-[#eadfca] font-bold">
+              Cancel
+            </button>
+          </div>
+        ) : phase === 'denied' ? (
+          <div className="text-center">
+            <p className="text-lg font-extrabold">The moderators couldn’t let you in this time.</p>
+            <p className="mt-1 text-sm text-[#3a4640]">Please contact the person who invited you. God bless you 🙏</p>
+          </div>
+        ) : (
+          <div className="text-center">
+            <p className="text-lg font-extrabold">You have left the prayer room.</p>
+            <p className="mt-1 text-sm text-[#3a4640]">Thank you for praying with PLCC. God bless you 🙏</p>
+            {invite ? (
+              <button type="button" onClick={() => setPhase('form')} className="mt-5 min-h-[48px] w-full rounded-2xl bg-[#0f3d2c] font-bold text-white">
+                Ask to join again
+              </button>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+};
+
+/** Listening room for a visitor: hear the prayer, raise a hand, speak when allowed. */
+const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: () => void; onDropped: () => void }> = ({
+  admission,
+  name,
+  onLeave,
+  onDropped,
+}) => {
+  const roomRef = useRef<Room | null>(null);
+  const audioBox = useRef<HTMLDivElement>(null);
+  const leavingRef = useRef(false);
+  const [state, setState] = useState<'connecting' | 'connected' | 'reconnecting'>('connecting');
+  const [needTap, setNeedTap] = useState(false);
+  const [hand, setHand] = useState(false);
+  const [canSpeak, setCanSpeak] = useState(false);
+  const [micOn, setMicOn] = useState(false);
+  const [people, setPeople] = useState(0);
+  const [speaking, setSpeaking] = useState<string[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [help, setHelp] = useState<ReturnType<typeof micBlockedHelp> | null>(null);
+  const droppedRef = useRef(onDropped);
+  droppedRef.current = onDropped;
+  const leaveRef = useRef(onLeave);
+  leaveRef.current = onLeave;
+
+  useEffect(() => {
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    roomRef.current = room;
+    const sync = () => {
+      setPeople(room.remoteParticipants.size + 1);
+      const local = room.localParticipant;
+      setHand(parseHandRaised(local.metadata));
+      const allowed = huddleMicrophonePublishAllowed(local.permissions) && local.permissions?.canPublish !== false;
+      setCanSpeak(allowed);
+      setMicOn(local.isMicrophoneEnabled);
+      setNeedTap(!room.canPlaybackAudio);
+    };
+    room
+      .on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+        if (track.kind !== Track.Kind.Audio) return;
+        const el = track.attach();
+        audioBox.current?.appendChild(el);
+      })
+      .on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => track.detach().forEach((el) => el.remove()))
+      .on(RoomEvent.ParticipantConnected, sync)
+      .on(RoomEvent.ParticipantDisconnected, sync)
+      .on(RoomEvent.ParticipantMetadataChanged, sync)
+      .on(RoomEvent.AudioPlaybackStatusChanged, sync)
+      .on(RoomEvent.ParticipantPermissionsChanged, () => {
+        const before = canSpeakRef.current;
+        sync();
+        const now = huddleMicrophonePublishAllowed(room.localParticipant.permissions) && room.localParticipant.permissions?.canPublish !== false;
+        if (now && !before) setNotice('A moderator has let you speak. Tap Unmute when you are ready.');
+        if (!now && room.localParticipant.isMicrophoneEnabled) void room.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
+      })
+      .on(RoomEvent.ActiveSpeakersChanged, (list) => setSpeaking(list.map((p) => p.name || 'Someone').slice(0, 3)))
+      .on(RoomEvent.Reconnecting, () => setState('reconnecting'))
+      .on(RoomEvent.Reconnected, () => {
+        setState('connected');
+        sync();
+      })
+      .on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
+        if (leavingRef.current) return;
+        // Removed by a moderator, or the prayer ended: don't sneak back in.
+        if (reason === DisconnectReason.PARTICIPANT_REMOVED || reason === DisconnectReason.ROOM_DELETED) {
+          leavingRef.current = true;
+          leaveRef.current();
+          return;
+        }
+        droppedRef.current();
+      })
+      .on(RoomEvent.LocalTrackPublished, sync)
+      .on(RoomEvent.LocalTrackUnpublished, sync)
+      .on(RoomEvent.TrackMuted, sync)
+      .on(RoomEvent.TrackUnmuted, sync);
+    room
+      .connect(admission.url, admission.token, { autoSubscribe: true })
+      .then(() => {
+        setState('connected');
+        sync();
+        void room.startAudio().catch(() => undefined);
+      })
+      .catch(() => {
+        if (!leavingRef.current) droppedRef.current();
+      });
+    return () => {
+      leavingRef.current = true;
+      void room.disconnect(true);
+      roomRef.current = null;
+    };
+  }, [admission]);
+
+  const canSpeakRef = useRef(canSpeak);
+  canSpeakRef.current = canSpeak;
+
+  const tapToHear = async () => {
+    const room = roomRef.current;
+    await room?.startAudio().catch(() => undefined);
+    audioBox.current?.querySelectorAll('audio').forEach((a) => void a.play().catch(() => undefined));
+    setNeedTap(Boolean(room && !room.canPlaybackAudio));
+  };
+
+  const toggleHand = async () => {
+    const room = roomRef.current;
+    if (!room || room.state !== ConnectionState.Connected) return;
+    const local = room.localParticipant;
+    const next = !hand;
+    const no = next
+      ? parseHandNo(local.metadata) ?? nextHandNo([local.metadata, ...Array.from(room.remoteParticipants.values(), (p: { metadata?: string }) => p.metadata)])
+      : null;
+    try {
+      await local.setMetadata(mergeHandMetadata(local.metadata, next, no));
+      setHand(next);
+      setNotice(next ? 'Your hand is up. A moderator will invite you to speak.' : null);
+    } catch {
+      setNotice('Could not raise your hand. Please try again.');
+    }
+  };
+
+  const toggleMic = async () => {
+    const room = roomRef.current;
+    if (!room || !canSpeak) return;
+    const next = !room.localParticipant.isMicrophoneEnabled;
+    try {
+      await room.localParticipant.setMicrophoneEnabled(next);
+      setMicOn(room.localParticipant.isMicrophoneEnabled);
+      setNotice(null);
+      setHelp(null);
+    } catch (err) {
+      const f = huddleMicrophoneFailure(err);
+      setNotice(f.message);
+      if (f.reason === 'permission_denied') setHelp(micBlockedHelp(navigator.userAgent, isRunningInstalled()));
+    }
+  };
+
+  const leave = () => {
+    leavingRef.current = true;
+    void roomRef.current?.disconnect(true);
+    onLeave();
+  };
+
+  return (
+    <main className={shell}>
+      <div ref={audioBox} className="hidden" aria-hidden />
+      <div className="flex w-full max-w-md flex-1 flex-col items-center text-center">
+        <img src="/prayer-room/prayer-emblem.png" alt="" aria-hidden className="h-16 w-16" />
+        <p className="mt-3 text-xs font-black uppercase tracking-[0.25em] text-[#f1d58a]">PLCC Ka Link · Visitor</p>
+        <h1 className="mt-1 text-2xl font-extrabold">{admission.roomName}</h1>
+        <p className="mt-1 text-sm text-[#f4ecdb]/80">Welcome, {name}</p>
+
+        <div className="mt-8 flex h-40 w-40 items-center justify-center rounded-full border-4 border-[#d9b45e]/60 bg-[#062a1d]" role="status" aria-live="polite">
+          {state === 'connected' ? (
+            <div>
+              <Volume2 size={40} className="mx-auto text-[#f1d58a]" aria-hidden />
+              <p className="mt-2 text-sm font-bold">{speaking.length ? `${speaking[0]} is praying` : 'Listening'}</p>
+            </div>
+          ) : (
+            <div>
+              <Loader2 size={34} className="mx-auto animate-spin text-[#f1d58a]" aria-hidden />
+              <p className="mt-2 text-sm font-bold">{state === 'reconnecting' ? 'Reconnecting…' : 'Joining…'}</p>
+            </div>
+          )}
+        </div>
+        <p className="mt-3 text-sm text-[#f4ecdb]/80">{people} in the prayer room</p>
+
+        {needTap ? (
+          <button type="button" onClick={() => void tapToHear()} className="mt-5 flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#d9b45e] px-6 font-extrabold text-[#16251f]">
+            <Volume2 size={18} aria-hidden /> Tap to hear the prayer
+          </button>
+        ) : null}
+        {notice ? <p className="mt-5 rounded-2xl bg-white/10 px-4 py-3 text-sm font-semibold">{notice}</p> : null}
+        {help ? (
+          <div className="mt-4 w-full rounded-2xl bg-[#fffdf7] p-4 text-left text-[#16251f]">
+            <p className="font-extrabold">{help.title}</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
+              {help.steps.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+
+        <div className="mt-auto grid w-full grid-cols-3 gap-3 pt-8">
+          <button type="button" onClick={() => void toggleHand()} aria-pressed={hand} className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl font-bold ${hand ? 'bg-[#d9b45e] text-[#16251f]' : 'bg-white/10'}`}>
+            <Hand size={20} aria-hidden /> {hand ? 'Lower hand' : 'Raise hand'}
+          </button>
+          <button
+            type="button"
+            onClick={() => void toggleMic()}
+            disabled={!canSpeak}
+            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl font-bold disabled:opacity-40 ${micOn ? 'bg-[#1f8a4c]' : 'bg-white/10'}`}
+            aria-label={canSpeak ? (micOn ? 'Mute' : 'Unmute') : 'Microphone (a moderator must let you speak)'}
+          >
+            {micOn ? <Mic size={20} aria-hidden /> : <MicOff size={20} aria-hidden />} {micOn ? 'Mute' : 'Unmute'}
+          </button>
+          <button type="button" onClick={leave} className="flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl bg-[#9c2a23] font-bold">
+            <LogOut size={20} aria-hidden /> Leave
+          </button>
+        </div>
+        {!canSpeak ? <p className="mt-3 text-xs text-[#f4ecdb]/70">Raise your hand to ask to pray aloud.</p> : null}
+      </div>
+    </main>
+  );
+};

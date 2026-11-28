@@ -1,0 +1,65 @@
+/**
+ * Nov 28: Ka Link lobby for visitors outside PLCC. Run: node --test scripts/ka-link-lobby.test.mjs
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { lobbyUpstreamBody, lobbyDownstreamBody, allowLobbyCall, LOBBY_GUEST, LOBBY_MODERATOR } from '../api/_utils/lobbyBridge.js';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => readFileSync(join(root, p), 'utf8');
+const ID = '3f2a1c4e-0000-4000-8000-00000000abcd';
+
+describe('lobby bridge', () => {
+  it('sends only the fields each route needs', () => {
+    assert.deepEqual(Object.keys(lobbyUpstreamBody('ka-link-lobby-join', { channelId: ID, invite: 'x', name: 'Mary', phone: '+256', role: 'ADMIN' })).sort(), ['channelId', 'invite', 'name', 'phone']);
+    assert.deepEqual(lobbyUpstreamBody('ka-link-lobby-decide', { channelId: ID, requestId: ID, decision: 'hack' }).decision, 'deny');
+    assert.equal(lobbyUpstreamBody('nope', {}), null);
+  });
+  it('gives visitors a room pass only once admitted, and moderators only the waiting list', () => {
+    const waiting = lobbyDownstreamBody('ka-link-lobby-status', { ok: true, status: 'waiting', token: 'leak' });
+    assert.equal(waiting.token, undefined);
+    const inside = lobbyDownstreamBody('ka-link-lobby-status', { ok: true, status: 'admitted', token: 't', url: 'wss://lk', identity: 'guest-1' });
+    assert.equal(inside.token, 't');
+    const list = lobbyDownstreamBody('ka-link-lobby-list', { ok: true, waiting: [{ id: ID, name: 'Mary', phone: '+256', waitingSince: 'x', secret_hash: 'h' }] });
+    assert.deepEqual(Object.keys(list.waiting[0]).sort(), ['id', 'name', 'phone', 'waitingSince']);
+  });
+  it('limits how often one visitor can ask', () => {
+    let allowed = 0;
+    for (let i = 0; i < 12; i += 1) if (allowLobbyCall('join:1.2.3.4', 1000, 8)) allowed += 1;
+    assert.equal(allowed, 8);
+    assert.ok(allowLobbyCall('join:1.2.3.4', 1000 + 61_000, 8), 'resets after a minute');
+  });
+  it('visitor routes skip sign-in; moderator routes keep it', () => {
+    assert.ok(LOBBY_GUEST.has('ka-link-lobby-status') && !LOBBY_GUEST.has('ka-link-lobby-decide'));
+    assert.ok(LOBBY_MODERATOR.has('ka-link-lobby-decide'));
+    const bridge = read('api/community-chat.js');
+    const handle = bridge.slice(bridge.indexOf('async function handleBridge'));
+    assert.ok(handle.indexOf('handleLobbyBridge(req, res') > 0);
+    assert.ok(handle.indexOf('handleLobbyBridge(req, res') < handle.indexOf('const auth = parseBearerAuthorization'));
+    const vo = read('api/_utils/vaultOrigin.js');
+    for (const r of [...LOBBY_GUEST, ...LOBBY_MODERATOR]) assert.ok(vo.includes(`'${r}'`), r);
+  });
+});
+
+describe('lobby screens', () => {
+  const huddle = read('components/community/ConnectVoiceHuddle.tsx');
+  it('moderators see who is waiting and can invite', () => {
+    assert.match(huddle, /data-testid="ka-link-lobby-pill"/);
+    assert.match(huddle, /<HuddleLobbySheet/);
+    assert.match(huddle, /fetchLobbyWaiting\(channelId\)/);
+  });
+  it('Let them speak gives a visitor the mic directly', () => {
+    assert.match(huddle, /identity\.startsWith\('guest-'\)[\s\S]{0,200}moderate\('allow-mic', identity\)/);
+  });
+  it('the visit page has no sign-in and leaves for good when removed', () => {
+    const app = read('App.tsx');
+    assert.match(app, /path="\/visit\/:channelId"/);
+    assert.doesNotMatch(app.split('path="/visit/:channelId"')[1].split('/>')[0], /MemberGate/);
+    const page = read('pages/VisitPrayerRoom.tsx');
+    assert.match(page, /DisconnectReason\.PARTICIPANT_REMOVED/);
+    assert.match(page, /type="tel"/);
+  });
+});

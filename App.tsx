@@ -31,6 +31,7 @@ const ShareToChat = lazy(() => import('./pages/ShareToChat').then((m) => ({ defa
 const LivePrayer = lazy(() => import('./pages/LivePrayer').then((m) => ({ default: m.LivePrayer })));
 const BiblePage = lazy(() => import('./pages/BiblePage').then((m) => ({ default: m.BiblePage })));
 const IssuesPage = lazy(() => import('./pages/IssuesPage').then((m) => ({ default: m.IssuesPage })));
+const VisitPrayerRoom = lazy(() => import('./pages/VisitPrayerRoom').then((m) => ({ default: m.VisitPrayerRoom })));
 const KaLinkMusicPage = lazy(() => import('./pages/KaLinkMusicPage').then((m) => ({ default: m.KaLinkMusicPage })));
 
 /** Phone-width column on phones; full-width two-pane chat on desktop (see pages/ChatHome). */
@@ -59,6 +60,15 @@ const AppShell: React.FC = () => (
             <div className="w-full max-w-[500px] mx-auto flex-1 flex flex-col">
               <SignedOut />
             </div>
+          </LazyRoute>
+        }
+      />
+      {/* Visitors outside PLCC (Nov 28 lobby): no sign-in, a moderator lets them in. */}
+      <Route
+        path="/visit/:channelId"
+        element={
+          <LazyRoute label="Opening the prayer room…" sectionLabel="the prayer room">
+            <VisitPrayerRoom />
           </LazyRoute>
         }
       />
