@@ -6,6 +6,18 @@ export const HUDDLE_HOST_MUTE_NOTICE = 'A Ka Link host muted your microphone.';
 /** Classify only recognized device failures. Never copy raw browser errors into issue reports. */
 export function huddleMicrophoneFailure(error: unknown) {
   const name = error instanceof Error ? error.name : '';
+  const r = huddleMicrophoneFailureByName(name);
+  // Kept short for Issues: tells "unknown" failures apart next time.
+  const detail = error instanceof Error ? `${name || 'Error'}: ${String(error.message || '').slice(0, 120)}` : String(error ?? '').slice(0, 120);
+  return { ...r, detail };
+}
+
+/** Failures worth one quiet retry with a fresh microphone track. */
+export function huddleMicrophoneRetryable(reason: string): boolean {
+  return reason === 'unknown' || reason === 'device_unavailable';
+}
+
+function huddleMicrophoneFailureByName(name: string) {
   switch (name) {
     case 'NotAllowedError':
     case 'PermissionDeniedError':
@@ -175,4 +187,74 @@ export function leftAgoLabel(leftAt: number | null, now = Date.now()): string {
   if (mins < 60) return `Left ${mins}m ago`;
   const hours = Math.floor(mins / 60);
   return hours === 1 ? 'Left 1h ago' : `Left ${hours}h ago`;
+}
+
+/** The member's phone is blocking the microphone (shared so moderators can see it). */
+export function parseMicBlocked(metadata: string | undefined | null): boolean {
+  if (!metadata) return false;
+  try {
+    return JSON.parse(metadata)?.micBlocked === true;
+  } catch {
+    return false;
+  }
+}
+
+export function mergeMicBlocked(existing: string | undefined, micBlocked: boolean): string {
+  let base: Record<string, unknown> = {};
+  if (existing) {
+    try {
+      const parsed = JSON.parse(existing);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) base = { ...parsed };
+    } catch {
+      /* ignore */
+    }
+  }
+  if (micBlocked) base.micBlocked = true;
+  else delete base.micBlocked;
+  return JSON.stringify({ v: 1, ...base });
+}
+
+export type MicBlockedHelp = { title: string; steps: string[] };
+
+/** Step-by-step: how to let Ka Link use the microphone on this phone or computer. */
+export function micBlockedHelp(userAgent: string, installed: boolean): MicBlockedHelp {
+  const ua = userAgent || '';
+  const apple = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && /Mobile/i.test(ua));
+  const android = /Android/i.test(ua);
+  const samsung = /SamsungBrowser/i.test(ua);
+  if (apple) {
+    return {
+      title: 'Your iPhone is blocking the microphone',
+      steps: installed
+        ? ['Open the Settings app.', 'Scroll down and tap Safari, then Microphone.', 'Choose Allow (or Ask), come back to Ka Link and tap Unmute.']
+        : ['Tap “aA” (or the page icon) at the left of the address bar.', 'Tap Website Settings.', 'Set Microphone to Allow, then tap Unmute again.'],
+    };
+  }
+  if (android) {
+    const browser = samsung ? 'Samsung Internet' : 'Chrome';
+    return {
+      title: 'Your phone is blocking the microphone',
+      steps: installed
+        ? [
+            `Press and hold the Ka Link icon on your home screen and tap App info (or open ${browser}).`,
+            'Tap Permissions, then Microphone, and choose Allow.',
+            `In ${browser}, tap ⋮ → Settings → Site settings → Microphone, and allow Ka Link.`,
+            'Come back to Ka Link and tap Unmute.',
+          ]
+        : [
+            'Tap the icon at the left of the address bar (the lock or the settings sliders).',
+            'Tap Permissions (or Site settings), then Microphone, and choose Allow.',
+            `If Microphone isn’t there: phone Settings → Apps → ${browser} → Permissions → Microphone → Allow.`,
+            'Come back and tap Unmute.',
+          ],
+    };
+  }
+  return {
+    title: 'Your browser is blocking the microphone',
+    steps: [
+      'Click the icon at the left of the address bar.',
+      'Set Microphone to Allow.',
+      'Tap Unmute again (reload the page if it still won’t work).',
+    ],
+  };
 }

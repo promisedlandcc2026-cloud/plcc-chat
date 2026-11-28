@@ -109,6 +109,9 @@ export function sanitizeIssueExtra(raw) {
   if (/^[A-Za-z0-9_.:-]{1,40}$/.test(reason)) out.reason = reason;
   const net = String(raw.net ?? '').trim().toLowerCase();
   if (/^[a-z0-9-]{1,20}$/.test(net)) out.net = net;
+  // Browser error name + short message (e.g. "NotReadableError: Could not start audio source").
+  const error = String(raw.error ?? '').replace(/[^A-Za-z0-9 _.:,'()/-]/g, '').trim().slice(0, 120);
+  if (error) out.error = error;
   return Object.keys(out).length ? out : null;
 }
 

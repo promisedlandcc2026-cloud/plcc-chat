@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Copy, Languages, Loader2, Send, Type, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Languages, Loader2, Search, Send, Type, X } from 'lucide-react';
+import { parseVerseRef } from '../../lib/verseRef';
 import {
   loadBooks,
   loadChapter,
@@ -78,6 +79,12 @@ export const BibleReader: React.FC<Props> = ({ actions = [] }) => {
   const [pos, setPos] = useState<BiblePosition>({ t: saved.t || '', b: (saved.b || 'JHN').toUpperCase(), c: saved.c || 1 });
   const [compareId, setCompareId] = useState<string | null | undefined>(saved.compare);
   const { t, b, c } = pos;
+  /** Typed reference ("John 3:16"): verses to select once that chapter has loaded. */
+  const [refText, setRefText] = useState('');
+  const [refError, setRefError] = useState<string | null>(null);
+  const pendingVersesRef = useRef<{ b: string; c: number; from: number; to: number } | null>(null);
+  /** Which book:chapter the text in `chapter` belongs to. */
+  const loadedKeyRef = useRef('');
 
   const main = translations.find((x) => x.id === t);
   const book = books.find((x) => x.id === b);
@@ -133,7 +140,11 @@ export const BibleReader: React.FC<Props> = ({ actions = [] }) => {
     setError(null);
     writeSaved({ t: main.id, b: book.id, c });
     loadChapter(main.id, book.id, c)
-      .then((data) => live && setChapter(data))
+      .then((data) => {
+        if (!live) return;
+        loadedKeyRef.current = `${book.id}:${c}`;
+        setChapter(data);
+      })
       .catch((err: Error) => live && setError(err.message))
       .finally(() => live && setLoading(false));
     topRef.current?.scrollIntoView({ block: 'start' });
@@ -174,6 +185,39 @@ export const BibleReader: React.FC<Props> = ({ actions = [] }) => {
     window.setTimeout(() => {
       topRef.current?.querySelector(`[data-verse="${n}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 40);
+  };
+  // Typed reference: once its chapter is open, select and show those verses.
+  useEffect(() => {
+    const want = pendingVersesRef.current;
+    if (!want || !chapter || loading || want.b !== b || want.c !== c || loadedKeyRef.current !== `${b}:${c}`) return;
+    pendingVersesRef.current = null;
+    const have = new Set(Object.keys(chapter.verses).map(Number));
+    const range: number[] = [];
+    for (let n = want.from; n <= want.to && range.length < 60; n += 1) if (have.has(n)) range.push(n);
+    if (!range.length) return;
+    setSelected(range);
+    window.setTimeout(() => {
+      topRef.current?.querySelector(`[data-verse="${range[0]}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 40);
+  }, [chapter, loading, b, c]);
+  const openTypedRef = () => {
+    const ref = parseVerseRef(refText, books);
+    if (!ref) {
+      setRefError('Try a book, chapter and verse, like John 3:16 or Zabbuli 23.');
+      return;
+    }
+    setRefError(null);
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    pendingVersesRef.current = ref.from ? { b: ref.book, c: ref.chapter, from: ref.from, to: ref.to ?? ref.from } : null;
+    if (ref.book === b && ref.chapter === c) {
+      if (ref.from) goToVerse(ref.from);
+      if (ref.from && ref.to && ref.to > ref.from) {
+        setSelected(Array.from({ length: Math.min(60, ref.to - ref.from + 1) }, (_, i) => ref.from! + i).filter((n) => verses.some((v) => v.n === n)));
+      }
+      pendingVersesRef.current = null;
+    } else {
+      go({ b: ref.book, c: ref.chapter });
+    }
   };
   const label = selectionLabel(bookName, c, selected);
   const toggleVerse = (n: number) => setSelected((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
@@ -217,6 +261,37 @@ export const BibleReader: React.FC<Props> = ({ actions = [] }) => {
 
   const picker = (
     <section className="space-y-2" aria-label="Choose a passage">
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          openTypedRef();
+        }}
+      >
+        <label className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#d9b86a] bg-white px-3">
+          <Search size={16} className="shrink-0 text-gold-ink" aria-hidden />
+          <input
+            type="text"
+            inputMode="text"
+            enterKeyHint="go"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            value={refText}
+            onChange={(e) => {
+              setRefText(e.target.value);
+              if (refError) setRefError(null);
+            }}
+            placeholder="Type a verse, e.g. John 3:16"
+            aria-label="Type a verse"
+            className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold text-[#16251f] placeholder:text-[#8a7a5a] focus:outline-none"
+          />
+        </label>
+        <button type="submit" disabled={!refText.trim() || !books.length} className="min-h-[44px] shrink-0 rounded-xl bg-[#1d372c] px-4 text-sm font-bold text-[#fbf7ee] disabled:opacity-50">
+          Go
+        </button>
+      </form>
+      {refError ? <p className="text-xs font-semibold text-[#9c2a23]" role="alert">{refError}</p> : null}
       <div className="grid grid-cols-2 gap-2">
         <label className="relative block">
           <span className="mb-1 block text-xs font-bold text-[#3b2a12]">Language</span>

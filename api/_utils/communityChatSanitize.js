@@ -343,7 +343,7 @@ export function parseVaultChatChannelsResponse(body) {
  * @param {unknown} message
  */
 /** Reactions members can use (same row for everyone; keeps the UI calm). */
-export const CHAT_REACTIONS = ['👍', '❤️', '🙏', '😂', '😮', '😢', '🙌', '🔥'];
+export const CHAT_REACTIONS = ['👍', '❤️', '🙏', '😂', '😮', '😢', '🙌', '🔥', '🤣', '💃🏼', '🧎🏻‍♀️', '🫂', '🎉'];
 
 /**
  * Vault rows [{ user_id, emoji }] → [{ emoji, userIds }] in CHAT_REACTIONS order.

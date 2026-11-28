@@ -3,7 +3,7 @@
  */
 import type { CommunityChatMessage, CommunityChatReaction } from './communityChatTypes';
 
-export const CHAT_REACTIONS = ['👍', '❤️', '🙏', '😂', '😮', '😢', '🙌', '🔥'] as const;
+export const CHAT_REACTIONS = ['👍', '❤️', '🙏', '😂', '😮', '😢', '🙌', '🔥', '🤣', '💃🏼', '🧎🏻‍♀️', '🫂', '🎉'] as const;
 export const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export function canEdit(message: CommunityChatMessage, selfId: string, now = Date.now()): boolean {

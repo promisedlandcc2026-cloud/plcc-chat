@@ -20,6 +20,8 @@ export type IssueExtra = {
   net?: string;
   battery?: number;
   charging?: boolean;
+  /** Browser error name + short message (sanitized again on the server). */
+  error?: string;
 };
 
 export type IssueReport = {

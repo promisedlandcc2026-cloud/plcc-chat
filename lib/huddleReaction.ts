@@ -10,7 +10,7 @@ export const HUDDLE_REACTION_SCHEMA_VERSION = 1 as const;
 /** Optional LiveKit data topic for reactions (publish + filter). */
 export const HUDDLE_REACTION_TOPIC = 'awc.huddle.reaction';
 
-export const HUDDLE_REACTION_KEYS = ['pray', 'heart', 'clap', 'praise', 'like'] as const;
+export const HUDDLE_REACTION_KEYS = ['pray', 'heart', 'clap', 'praise', 'like', 'laugh', 'dance', 'fire', 'kneel', 'hug', 'celebrate'] as const;
 export type HuddleReactionKey = (typeof HUDDLE_REACTION_KEYS)[number];
 
 export const HUDDLE_REACTION_TTL_MS = 3200;
@@ -30,6 +30,12 @@ export const HUDDLE_REACTION_OPTIONS: readonly HuddleReactionOption[] = [
   { key: 'clap', emoji: '👏', label: 'Clap' },
   { key: 'praise', emoji: '🙌', label: 'Praise' },
   { key: 'like', emoji: '👍', label: 'Like' },
+  { key: 'laugh', emoji: '🤣', label: 'Laugh' },
+  { key: 'dance', emoji: '💃🏼', label: 'Dance' },
+  { key: 'fire', emoji: '🔥', label: 'Fire' },
+  { key: 'kneel', emoji: '🧎🏻‍♀️', label: 'Kneel in prayer' },
+  { key: 'hug', emoji: '🫂', label: 'Hug' },
+  { key: 'celebrate', emoji: '🎉', label: 'Celebrate' },
 ] as const;
 
 const REACTION_SET = new Set<string>(HUDDLE_REACTION_KEYS);

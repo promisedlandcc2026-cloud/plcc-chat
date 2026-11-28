@@ -7,7 +7,11 @@ const source = readFileSync(new URL('../components/community/ConnectVoiceHuddle.
 test('unmute needs a connected room and a single, confirmed microphone operation', () => {
   const toggle = source.split('const toggleMic =')[1].split('}, [channelId, conn, listenOnly, refreshTiles]);')[0];
   assert.match(toggle, /room\.state !== ConnectionState\.Connected[\s\S]*micOperation\.current === room[\s\S]*huddleMicrophonePublishAllowed[\s\S]*setMicrophoneEnabled\(next\)/);
-  assert.match(toggle, /if \(roomRef\.current !== room\) return;[\s\S]*!room\.localParticipant\.isMicrophoneEnabled/);
+  assert.match(toggle, /!room\.localParticipant\.isMicrophoneEnabled[\s\S]*if \(roomRef\.current !== room\) return;/);
+  // Nov 28: one quiet retry with a fresh track for unnamed failures; blocked phones get the steps.
+  assert.match(toggle, /huddleMicrophoneRetryable[\s\S]*unpublishTrack\(stale[\s\S]*await enableOnce\(\)/);
+  assert.match(toggle, /permission_denied[\s\S]*setMicHelp\(micBlockedHelp[\s\S]*mergeMicBlocked\(room\.localParticipant\.metadata, true\)/);
+  assert.match(toggle, /error: failure\.detail/);
   assert.match(toggle, /huddle_mic_enable_slow/);
 });
 

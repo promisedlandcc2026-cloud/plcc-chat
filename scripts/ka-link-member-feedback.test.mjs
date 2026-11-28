@@ -23,7 +23,7 @@ async function load(entry) {
 describe('emojis show on phones', () => {
   it('the reactions picker floats (fixed) instead of sitting inside the sideways-scrolling tools row', () => {
     assert.match(huddle, /data-testid="huddle-reaction-picker"/);
-    assert.match(huddle, /className="fixed z-\[460\] w-52/);
+    assert.match(huddle, /className="fixed z-\[460\] w-\[15\.5rem\]/);
     assert.doesNotMatch(huddle, /absolute bottom-\[calc\(100%\+0\.5rem\)\] left-1\/2 z-50 w-52/);
   });
 });
@@ -120,5 +120,49 @@ describe('standing Bible readers (Ka Link team "reader")', () => {
   it('show as readers, may unmute (server grants it), get no video', () => {
     assert.match(huddle, /reader: stageRef\.current\.readerIds\.includes\(p\.identity\) \|\| participantTeam\(p\) === 'reader'/);
     assert.match(huddle, /const mayUseCamera = Boolean\(tokenPayload\.canModerate\)/);
+  });
+});
+
+describe('Nov 28 meeting fixes', async () => {
+  const p = await load('lib/huddlePresence.ts');
+  const r = await load('lib/huddleReaction.ts');
+  it('a blocked phone mic is shared with moderators and keeps the hand number', () => {
+    const hand = p.mergeHandMetadata(undefined, true, 7);
+    const blocked = p.mergeMicBlocked(hand, true);
+    assert.equal(p.parseMicBlocked(blocked), true);
+    assert.equal(p.parseHandNo(blocked), 7);
+    assert.equal(JSON.parse(blocked).handRaised, true);
+    const fixed = p.mergeMicBlocked(blocked, false);
+    assert.equal(p.parseMicBlocked(fixed), false);
+    assert.equal(p.parseHandNo(fixed), 7);
+    assert.equal(p.parseMicBlocked(p.mergeHandMetadata(blocked, false, null)), true, 'lowering the hand keeps the flag');
+  });
+  it('steps for the phone the member is on', () => {
+    const galaxy = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/18.7 Mobile/15E148 Safari/604.1';
+    assert.match(p.micBlockedHelp(galaxy, false).steps.join(' '), /Chrome/);
+    assert.match(p.micBlockedHelp(galaxy, true).steps.join(' '), /App info/);
+    assert.match(p.micBlockedHelp(iphone, false).steps.join(' '), /Website Settings/);
+    assert.ok(p.micBlockedHelp('', false).steps.length >= 2);
+  });
+  it('only unnamed or busy-device failures retry; a blocked mic does not', () => {
+    assert.equal(p.huddleMicrophoneRetryable(p.huddleMicrophoneFailure(new Error('x')).reason), true);
+    const denied = Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' });
+    assert.equal(p.huddleMicrophoneFailure(denied).reason, 'permission_denied');
+    assert.equal(p.huddleMicrophoneRetryable('permission_denied'), false);
+    assert.match(p.huddleMicrophoneFailure(denied).detail, /^NotAllowedError: Permission denied/);
+  });
+  it('the six new reactions', () => {
+    for (const e of ['🤣', '💃🏼', '🔥', '🧎🏻‍♀️', '🫂', '🎉']) {
+      const opt = r.HUDDLE_REACTION_OPTIONS.find((o) => o.emoji === e);
+      assert.ok(opt, e);
+      assert.ok(r.isHuddleReactionKey(opt.key));
+    }
+    assert.equal(r.HUDDLE_REACTION_OPTIONS.length, 11);
+  });
+  it('moderators see “Mic blocked on phone” and the prayer box has no autoFocus', () => {
+    assert.match(huddle, /Mic blocked on phone/);
+    const sheets = read("components/community/PrayerRoomSheets.tsx");
+    assert.doesNotMatch(sheets, /autoFocus\s*$|autoFocus=|autoFocus\n/m);
   });
 });

@@ -111,7 +111,8 @@ import { ModeratorRoomBar, PersonActionsSheet } from '../huddle/HuddleModeratorT
 import { AskMuteCard, AskUnmuteCard, ConductNoticeModal, ConductSheet } from '../conduct/ConductSheet';
 import { HUDDLE_CONDUCT_TOPIC, isConductTargetId, parseConductNotice, type ConductNotice, type ConductTarget } from '../../lib/memberConduct';
 import { VAULT_URL } from '../../lib/appLinks';
-import { GuidelinesSheet, PrayerRequestSheet } from './PrayerRoomSheets';
+import { GuidelinesSheet, MicBlockedSheet, PrayerRequestSheet } from './PrayerRoomSheets';
+import { isRunningInstalled } from '../../lib/installPrompt';
 import { findSanctumOverflow, isRoomFullError, OVERFLOW_DASHBOARD_URL, overflowMoveHref, type SanctumOverflow } from '../../lib/sanctumOverflow';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -176,6 +177,11 @@ import {
 import {
   HUDDLE_HOST_MUTE_NOTICE,
   huddleMicrophoneFailure,
+  huddleMicrophoneRetryable,
+  micBlockedHelp,
+  mergeMicBlocked,
+  parseMicBlocked,
+  type MicBlockedHelp,
   huddleMicrophonePublishAllowed,
   mergeHandMetadata,
   nextHandNo,
@@ -280,6 +286,8 @@ type Tile = {
   signal: SignalLevel;
   /** Phase 5 #34: on a phone call / stepped away (sent by their phone). */
   away: AwayReason | null;
+  /** Their phone/browser is blocking the microphone (they set this themselves). */
+  micBlocked: boolean;
 };
 
 /** Phase 3 (#18): a Ka Link team leader (e.g. Pr. Grace) tells the moderators they are ready. */
@@ -537,7 +545,11 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   const [captionClock, setCaptionClock] = useState(() => Date.now());
   const captionsOnRef = useRef(captionsOn);
   const [needSoundTap, setNeedSoundTap] = useState(false);
+  /** Steps to let this phone use the microphone (shown after the phone blocked it). */
+  const [micHelp, setMicHelp] = useState<MicBlockedHelp | null>(null);
   const [tiles, setTiles] = useState<Tile[]>([]);
+  const tilesRef = useRef<Tile[]>([]);
+  tilesRef.current = tiles;
   const [roster, setRoster] = useState<HuddleRosterEntry[]>([]);
   const [activeTab, setActiveTab] = useState<HuddleMobileTabId | null>(null);
   /** Prayer room shrunk to a small floating bar so the chat underneath can be used. */
@@ -833,6 +845,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
         team: participantTeam(p),
         signal: signalLevel(p.connectionQuality),
         away: isLocal ? localAwayRef.current : awayRef.current.get(p.identity) ?? null,
+        micBlocked: parseMicBlocked(p.metadata),
       });
     };
 
@@ -2247,16 +2260,35 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
       reportIssue({ area: 'huddle', code: 'huddle_mic_enable_slow', channelId, extra: { durationSec: 5 } });
     }, 5_000) : undefined;
     selfMuteIntentRef.current = true;
-    try {
+    const enableOnce = async () => {
       await room.localParticipant.setMicrophoneEnabled(next);
-      if (roomRef.current !== room) return;
       if (next && !room.localParticipant.isMicrophoneEnabled) throw new Error('Microphone did not publish');
+    };
+    try {
+      try {
+        await enableOnce();
+      } catch (first) {
+        // Nov 28: unmute sometimes failed on iPhones and Androids for no named reason (often an
+        // old mic track left over from a reconnect or another app). Drop that track and try once more.
+        if (!next || roomRef.current !== room) throw first;
+        if (!huddleMicrophonePublishAllowed(room.localParticipant.permissions)) throw first;
+        if (!huddleMicrophoneRetryable(huddleMicrophoneFailure(first).reason)) throw first;
+        const stale = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.track;
+        if (stale) await room.localParticipant.unpublishTrack(stale as any, true).catch(() => undefined);
+        await enableOnce();
+        reportIssue({ area: 'huddle', code: 'huddle_mic_retry_ok', channelId, extra: { reason: huddleMicrophoneFailure(first).detail } });
+      }
+      if (roomRef.current !== room) return;
       setMicEnabled(next);
       micEnabledRef.current = next;
       if (next) {
         setHostMuteNotice(null);
+        setMicHelp(null);
         micInterruptedRef.current = false;
         sendAwayRef.current(null);
+        if (parseMicBlocked(room.localParticipant.metadata)) {
+          void room.localParticipant.setMetadata(mergeMicBlocked(room.localParticipant.metadata, false)).catch(() => undefined);
+        }
       }
       refreshTiles(room);
     } catch (micError) {
@@ -2269,7 +2301,14 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
         } else {
           const failure = huddleMicrophoneFailure(micError);
           setHostMuteNotice(failure.message);
-          reportIssue({ area: 'huddle', code: 'huddle_mic_enable_failed', channelId, extra: { reason: failure.reason, durationSec: Math.round((Date.now() - started) / 1000) } });
+          if (failure.reason === 'permission_denied') {
+            // The phone itself blocks the mic: show the steps, and let moderators see why.
+            setMicHelp(micBlockedHelp(navigator.userAgent, isRunningInstalled()));
+            if (!parseMicBlocked(room.localParticipant.metadata)) {
+              void room.localParticipant.setMetadata(mergeMicBlocked(room.localParticipant.metadata, true)).catch(() => undefined);
+            }
+          }
+          reportIssue({ area: 'huddle', code: 'huddle_mic_enable_failed', channelId, extra: { reason: failure.reason, error: failure.detail, durationSec: Math.round((Date.now() - started) / 1000) } });
         }
       } else {
         setError('Could not change microphone.');
@@ -2697,6 +2736,11 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
 
   const letSpeak = useCallback(
     async (identity: string): Promise<boolean> => {
+      const who = tilesRef.current.find((t) => t.identity === identity);
+      if (who?.micBlocked) {
+        // Ka Link can give permission, but only they can unblock the mic on their phone.
+        setNotice(`${who.name}’s phone is blocking the microphone. They can see the steps to allow it on their screen.`);
+      }
       // Locked: give the mic back. Unlocked: ask them to unmute. Either way, lower the hand.
       if (stageRef.current.micLock) {
         if (!(await moderate('allow-mic', identity))) return false;
@@ -2724,6 +2768,16 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
             if (micEnabledRef.current) void toggleMic();
           }}
           onClose={() => setMuteAsked(null)}
+        />
+      ) : null}
+      {micHelp ? (
+        <MicBlockedSheet
+          help={micHelp}
+          onRetry={() => {
+            setMicHelp(null);
+            if (!micEnabledRef.current) void toggleMic();
+          }}
+          onClose={() => setMicHelp(null)}
         />
       ) : null}
       {unmuteAsked ? (
@@ -3407,12 +3461,12 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                                 aria-label="Ka Link reactions"
                                 // Fixed, not absolute: on phones the tools row scrolls sideways and
                                 // clipped the picker, so the emojis never showed.
-                                className="fixed z-[460] w-52 rounded-2xl border border-[#eadfca] bg-white p-2 shadow-xl"
+                                className="fixed z-[460] w-[15.5rem] rounded-2xl border border-[#eadfca] bg-white p-2 shadow-xl"
                                 style={reactionAnchor ? { left: reactionAnchor.left, bottom: reactionAnchor.bottom } : { left: '50%', bottom: '8rem', transform: 'translateX(-50%)' }}
                                 data-testid="huddle-reaction-picker"
                               >
                                 <p className="px-2 pb-1.5 text-xs font-black uppercase tracking-[0.2em] text-[#7a5a1c]">Reactions</p>
-                                <div className="grid grid-cols-1 gap-1">
+                                <div className="grid grid-cols-4 gap-1">
                                   {HUDDLE_REACTION_OPTIONS.map((opt) => (
                                     <button
                                       key={opt.key}
@@ -3420,11 +3474,11 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                                       role="menuitem"
                                       disabled={reactionBusy}
                                       onClick={() => void sendHuddleReaction(opt.key)}
-                                      className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 text-left text-[13px] font-bold text-[#16251f] hover:bg-[#f6f1e6] disabled:opacity-40"
+                                      className="flex min-h-[52px] items-center justify-center rounded-xl text-[#16251f] hover:bg-[#f6f1e6] disabled:opacity-40"
+                                      title={opt.label}
                                       aria-label={opt.label}
                                     >
-                                      <span className="text-lg leading-none" aria-hidden>{opt.emoji}</span>
-                                      <span>{opt.label}</span>
+                                      <span className="text-[26px] leading-none" aria-hidden>{opt.emoji}</span>
                                     </button>
                                   ))}
                                 </div>
@@ -3685,6 +3739,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                             <span className="pr-role is-reader"><BookOpen size={12} aria-hidden /> Reader</span>
                           ) : tile.team === 'leader' ? (
                             <span className="pr-role is-reader"><HandHeart size={12} aria-hidden /> Leader</span>
+                          ) : null}
+                          {tile.micBlocked && !tile.micOn ? (
+                            <span className="pr-role is-weak" data-testid="ka-link-mic-blocked-badge"><MicOff size={12} aria-hidden /> Mic blocked on phone</span>
                           ) : null}
                           {tile.away ? (
                             <span className="pr-role is-away" data-testid="ka-link-away-badge"><PhoneCall size={12} aria-hidden /> {awayLabel(tile.away)}</span>
@@ -4234,13 +4291,13 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                   <div
                     role="menu"
                     aria-label="Ka Link reactions"
-                    className="fixed z-[460] w-52 rounded-2xl border border-white/15 bg-[#0c110f] p-2 shadow-xl"
+                    className="fixed z-[460] w-[15.5rem] rounded-2xl border border-white/15 bg-[#0c110f] p-2 shadow-xl"
                     style={reactionAnchor ? { left: reactionAnchor.left, bottom: reactionAnchor.bottom } : { left: '50%', bottom: '8rem', transform: 'translateX(-50%)' }}
                   >
                     <p className="px-2 pb-1.5 text-xs font-black uppercase tracking-[0.2em] text-gold">
                       Reactions
                     </p>
-                    <div className="grid grid-cols-1 gap-1">
+                    <div className="grid grid-cols-4 gap-1">
                       {HUDDLE_REACTION_OPTIONS.map((opt) => (
                         <button
                           key={opt.key}
@@ -4248,13 +4305,13 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                           role="menuitem"
                           disabled={reactionBusy}
                           onClick={() => void sendHuddleReaction(opt.key)}
-                          className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 text-left text-[13px] font-bold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-40"
+                          className="flex min-h-[52px] items-center justify-center rounded-xl text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-40"
                           aria-label={opt.label}
+                          title={opt.label}
                         >
-                          <span className="text-lg leading-none" aria-hidden>
+                          <span className="text-[26px] leading-none" aria-hidden>
                             {opt.emoji}
                           </span>
-                          <span>{opt.label}</span>
                         </button>
                       ))}
                     </div>
