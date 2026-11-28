@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { ConnectionState, DisconnectReason, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
-import { Hand, HandHeart, Loader2, LogOut, Mic, MicOff, Volume2 } from 'lucide-react';
+import { Hand, HandHeart, Headphones, Loader2, LogOut, Mic, MicOff, Radio, Users, Volume2 } from 'lucide-react';
 import {
   askToJoin,
   leaveLobby,
@@ -32,7 +32,7 @@ import { HUDDLE_CONDUCT_TOPIC, parseConductNotice } from '../lib/memberConduct';
  */
 type Phase = 'form' | 'waiting' | 'room' | 'denied' | 'ended' | 'full';
 
-const shell = 'min-h-[100dvh] w-full bg-[#0f3d2c] text-[#fbf7ee] flex flex-col items-center px-5 py-8';
+const shell = 'kv-shell min-h-[100dvh] w-full text-[#fbf7ee] flex flex-col items-center px-5 py-8';
 const card = 'kl-light w-full max-w-md rounded-3xl bg-[#fffdf7] text-[#16251f] p-6 shadow-2xl';
 const field = 'mt-1.5 w-full min-h-[50px] rounded-2xl border border-[#eadfca] bg-[#f6f1e6] px-4 text-[16px] outline-none focus:border-[#d9b45e]';
 
@@ -125,12 +125,12 @@ export const VisitPrayerRoom: React.FC = () => {
   };
 
   const header = (
-    <div className="mb-6 flex flex-col items-center text-center">
-      <img src="/prayer-room/plcc-logo.png" alt="PLCC" className="h-20 w-20 rounded-full shadow-lg" />
-      <p className="mt-3 text-xs font-black uppercase tracking-[0.25em] text-[#f1d58a]">PLCC Ka Link</p>
-      <h1 className="mt-1 text-2xl font-extrabold">{admission?.roomName || ticket?.roomName || 'Prayer room'}</h1>
-      <p className="mt-1 text-sm text-[#f4ecdb]/80">Promised Land Christian Center</p>
-    </div>
+    <>
+      <KvBrand />
+      {admission?.roomName || ticket?.roomName ? (
+        <p className="kv-room-name-plain">{admission?.roomName || ticket?.roomName}</p>
+      ) : null}
+    </>
   );
 
   if (phase === 'room' && admission && ticket) {
@@ -216,6 +216,24 @@ export const VisitPrayerRoom: React.FC = () => {
     </main>
   );
 };
+
+/** Logo, PLCC KA LINK and GUEST ACCESS (Nov 28 mockup). */
+const KvBrand: React.FC = () => (
+  <div className="kv-brand">
+    <img src="/prayer-room/plcc-logo.png" alt="PLCC" className="kv-logo" />
+    <p className="kv-title">PLCC KA LINK</p>
+    <p className="kv-sub"><span aria-hidden />GUEST ACCESS<span aria-hidden /></p>
+  </div>
+);
+
+const WAVE = [3, 5, 8, 12, 18, 24, 30, 24, 18, 14, 9, 6, 4];
+const KvWave: React.FC<{ live: boolean; flip?: boolean }> = ({ live, flip }) => (
+  <div className={`kv-wave ${live ? 'is-live' : ''} ${flip ? 'is-flip' : ''}`} aria-hidden>
+    {WAVE.map((h, n) => (
+      <i key={n} style={{ height: `${h * 2}px`, animationDelay: `${(n % 7) * 0.12}s` }} />
+    ))}
+  </div>
+);
 
 /** Listening room for a visitor: hear the prayer, raise a hand, speak when allowed. */
 const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: () => void; onDropped: () => void }> = ({
@@ -347,7 +365,7 @@ const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: ()
     try {
       await local.setMetadata(mergeHandMetadata(local.metadata, next, no));
       setHand(next);
-      setNotice(next ? 'Your hand is up. A moderator will invite you to speak.' : null);
+      setNotice(null);
     } catch {
       setNotice('Could not raise your hand. Please try again.');
     }
@@ -376,75 +394,82 @@ const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: ()
     onLeave();
   };
 
+  const live = state === 'connected' && speaking.length > 0;
   return (
-    <main className={shell}>
+    <main className={`${shell} kv-room`}>
       <div ref={audioBox} className="hidden" aria-hidden />
-      <div className="flex w-full max-w-md flex-1 flex-col items-center text-center">
-        <img src="/prayer-room/plcc-logo.png" alt="PLCC" className="h-20 w-20 rounded-full shadow-lg" />
-        <p className="mt-3 text-xs font-black uppercase tracking-[0.25em] text-[#f1d58a]">PLCC Ka Link · Visitor</p>
-        <h1 className="mt-1 text-2xl font-extrabold">{admission.roomName}</h1>
-        <p className="mt-1 text-sm text-[#f4ecdb]/80">Welcome, {name}</p>
+      <div className="flex w-full max-w-xl flex-1 flex-col items-center text-center">
+        <KvBrand />
 
-        <div className="mt-8 flex h-40 w-40 items-center justify-center rounded-full border-4 border-[#d9b45e]/60 bg-[#062a1d]" role="status" aria-live="polite">
-          {state === 'connected' ? (
-            <div>
-              <Volume2 size={40} className="mx-auto text-[#f1d58a]" aria-hidden />
-              <p className="mt-2 text-sm font-bold">{speaking.length ? `${speaking[0]} is praying` : 'Listening'}</p>
-            </div>
-          ) : (
-            <div>
-              <Loader2 size={34} className="mx-auto animate-spin text-[#f1d58a]" aria-hidden />
-              <p className="mt-2 text-sm font-bold">{state === 'reconnecting' ? 'Reconnecting…' : 'Joining…'}</p>
-            </div>
-          )}
+        <section className="kv-room-card">
+          <span className="kv-room-icon" aria-hidden><Radio size={20} /></span>
+          <h1 className="kv-room-title">{admission.roomName}</h1>
+          <p className="kv-room-welcome">Welcome, {name}</p>
+        </section>
+
+        <div className="kv-stage" role="status" aria-live="polite">
+          <KvWave live={live} />
+          <div className={`kv-orb ${live ? 'is-live' : ''}`}>
+            {state === 'connected' ? (
+              <>
+                <Headphones size={46} strokeWidth={1.8} className="kv-orb-icon" aria-hidden />
+                <span className="kv-orb-label">{speaking.length ? `${speaking[0]} is praying` : 'Listening'}</span>
+              </>
+            ) : (
+              <>
+                <Loader2 size={34} className="animate-spin text-[#f1d58a]" aria-hidden />
+                <span className="kv-orb-label">{state === 'reconnecting' ? 'Reconnecting…' : 'Joining…'}</span>
+              </>
+            )}
+          </div>
+          <KvWave live={live} flip />
         </div>
-        <p className="mt-3 text-sm text-[#f4ecdb]/80">{people} in the prayer room</p>
+        <p className="kv-count"><Users size={18} aria-hidden /> {people} in the Prayer Room</p>
 
         {needTap ? (
-          <button type="button" onClick={() => void tapToHear()} className="mt-5 flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#d9b45e] px-6 font-extrabold text-[#16251f]">
-            <Volume2 size={18} aria-hidden /> Tap to hear the prayer
+          <button type="button" onClick={() => void tapToHear()} className="kv-cta">
+            <Volume2 size={20} aria-hidden /> Tap to hear the prayer
           </button>
         ) : null}
         {askedToSpeak && canSpeak && !micOn ? (
-          <button
-            type="button"
-            onClick={() => void toggleMic()}
-            className="mt-6 flex min-h-[64px] w-full items-center justify-center gap-2.5 rounded-2xl bg-[#d9b45e] px-5 text-lg font-extrabold text-[#16251f] shadow-xl animate-pulse"
-            data-testid="visitor-tap-to-unmute"
-          >
+          <button type="button" onClick={() => void toggleMic()} className="kv-cta animate-pulse" data-testid="visitor-tap-to-unmute">
             <Mic size={22} aria-hidden /> You can speak — tap to unmute
           </button>
         ) : null}
-        {notice ? <p className="mt-5 rounded-2xl bg-white/10 px-4 py-3 text-sm font-semibold">{notice}</p> : null}
+        {notice ? (
+          <p className="kv-banner"><Hand size={18} aria-hidden /> <span>{notice}</span></p>
+        ) : hand ? (
+          <p className="kv-banner"><Hand size={18} aria-hidden /> <span>Your hand is up. A moderator will invite you to speak.</span></p>
+        ) : null}
         {help ? (
           <div className="kl-light mt-4 w-full rounded-2xl bg-[#fffdf7] p-4 text-left text-[#16251f]">
             <p className="font-extrabold">{help.title}</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
-              {help.steps.map((s) => (
-                <li key={s}>{s}</li>
+              {help.steps.map((st) => (
+                <li key={st}>{st}</li>
               ))}
             </ol>
           </div>
         ) : null}
 
-        <div className="mt-auto grid w-full grid-cols-3 gap-3 pt-8">
-          <button type="button" onClick={() => void toggleHand()} aria-pressed={hand} className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl font-bold ${hand ? 'bg-[#d9b45e] text-[#16251f]' : 'bg-white/10'}`}>
-            <Hand size={20} aria-hidden /> {hand ? 'Lower hand' : 'Raise hand'}
+        <div className="kv-controls">
+          <button type="button" onClick={() => void toggleHand()} aria-pressed={hand} className={`kv-btn is-green ${hand ? 'is-on' : ''}`}>
+            <Hand size={24} aria-hidden /> <span>{hand ? 'Lower Hand' : 'Raise Hand'}</span>
           </button>
           <button
             type="button"
             onClick={() => void toggleMic()}
             disabled={!canSpeak}
-            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl font-bold disabled:opacity-40 ${micOn ? 'bg-[#1f8a4c]' : 'bg-white/10'}`}
+            className={`kv-btn is-dark ${micOn ? 'is-live' : ''}`}
             aria-label={canSpeak ? (micOn ? 'Mute' : 'Unmute') : 'Microphone (a moderator must let you speak)'}
           >
-            {micOn ? <Mic size={20} aria-hidden /> : <MicOff size={20} aria-hidden />} {micOn ? 'Mute' : 'Unmute'}
+            {micOn ? <Mic size={24} aria-hidden /> : <MicOff size={24} aria-hidden />} <span>{micOn ? 'Mute' : 'Unmute'}</span>
           </button>
-          <button type="button" onClick={leave} className="flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl bg-[#9c2a23] font-bold">
-            <LogOut size={20} aria-hidden /> Leave
+          <button type="button" onClick={leave} className="kv-btn is-red">
+            <LogOut size={24} aria-hidden /> <span>Leave</span>
           </button>
         </div>
-        {!canSpeak ? <p className="mt-3 text-xs text-[#f4ecdb]/70">Raise your hand to ask to pray aloud.</p> : null}
+        {!canSpeak && !hand ? <p className="kv-hint">Raise your hand to ask to pray aloud.</p> : null}
       </div>
     </main>
   );
