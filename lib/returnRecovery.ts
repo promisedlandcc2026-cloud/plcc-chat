@@ -18,7 +18,18 @@ export const RETURN_MIN_AWAY_MS = 2_000;
 /** Away at least this long: re-subscribe every voice, not just rebuild players. */
 export const RETURN_RESUBSCRIBE_AWAY_MS = 8_000;
 
+/**
+ * Nov 28: on phones, after this long in another app we reconnect the call cleanly
+ * (what members were doing by hand — leave and come back), because rebuilding the
+ * players wasn't always enough (Sheevon's iPad, Joy's Samsung).
+ */
+export const RETURN_RECONNECT_AWAY_MS = 5_000;
+/** At most one automatic reconnect this often. */
+export const RETURN_RECONNECT_GAP_MS = 60_000;
+
 export type ReturnPlan = {
+  /** Phones: hang up this connection and join again (new audio, new connection). */
+  reconnect: boolean;
   /** Replace each voice's audio element with a new one. */
   rebuild: boolean;
   /** Re-subscribe every unmuted voice (off → on). */
@@ -27,11 +38,22 @@ export type ReturnPlan = {
   askTap: boolean;
 };
 
-export function returnPlan(awayMs: number, appleMobile: boolean): ReturnPlan {
+export function returnPlan(
+  awayMs: number,
+  appleMobile: boolean,
+  opts: { phone?: boolean; lastReconnectAt?: number; now?: number } = {}
+): ReturnPlan {
   if (!Number.isFinite(awayMs) || awayMs < RETURN_MIN_AWAY_MS) {
-    return { rebuild: false, resubscribe: false, askTap: false };
+    return { reconnect: false, rebuild: false, resubscribe: false, askTap: false };
   }
+  const now = opts.now ?? Date.now();
+  const phone = opts.phone ?? appleMobile;
+  const reconnect =
+    phone &&
+    awayMs >= RETURN_RECONNECT_AWAY_MS &&
+    (!opts.lastReconnectAt || now - opts.lastReconnectAt >= RETURN_RECONNECT_GAP_MS);
   return {
+    reconnect,
     rebuild: true,
     resubscribe: awayMs >= RETURN_RESUBSCRIBE_AWAY_MS,
     askTap: appleMobile,
@@ -46,4 +68,11 @@ export function isAppleMobile(nav: { userAgent?: string; platform?: string; maxT
   if (/iPhone|iPad|iPod/i.test(ua)) return true;
   // iPadOS 13+ reports as a Mac; a Mac has no touch screen.
   return /Macintosh/i.test(ua) && (nav.maxTouchPoints ?? 0) > 1;
+}
+
+/** Phones and tablets (where switching apps can silence the call). */
+export function isPhoneOrTablet(nav: { userAgent?: string; platform?: string; maxTouchPoints?: number } | undefined =
+  typeof navigator !== 'undefined' ? navigator : undefined): boolean {
+  if (!nav) return false;
+  return isAppleMobile(nav) || /Android|Mobile/i.test(nav.userAgent || '');
 }

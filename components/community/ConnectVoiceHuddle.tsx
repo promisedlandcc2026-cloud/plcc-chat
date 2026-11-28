@@ -128,7 +128,7 @@ import {
 } from '../../lib/huddleFailsafe';
 import { connectLiveKitOnce, LiveKitQuotaError } from '../../lib/livekitConnect';
 import { startVoiceHeal, type VoiceHeal } from '../../lib/voiceHeal';
-import { isAppleMobile, returnPlan } from '../../lib/returnRecovery';
+import { isAppleMobile, returnPlan, isPhoneOrTablet } from '../../lib/returnRecovery';
 import { KA_LINK_RECONNECT_DELAYS_MS, kaLinkReconnectDelay } from '../../lib/kaLinkSession';
 import {
   CAPTION_LANGUAGES,
@@ -212,6 +212,7 @@ import {
   type HuddleReactionKey,
 } from '../../lib/huddleReaction';
 import { useScreenWakeLock } from '../../lib/useScreenWakeLock';
+import { readKeepAwake, writeKeepAwake } from '../../lib/keepAwakePref';
 import { HuddleChatPanel } from '../huddle/HuddleChatPanel';
 import { HuddleHandsPanel } from '../huddle/HuddleHandsPanel';
 import {
@@ -709,8 +710,16 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     if (activeTab === 'chat') setChatUnread(0);
   }, [activeTab]);
 
+  // "Keep screen awake" (Nov 28): on by default; members can switch it off to save battery.
+  const [keepAwake, setKeepAwakeState] = useState(readKeepAwake);
+  const keepAwakeRef = useRef(keepAwake);
+  keepAwakeRef.current = keepAwake;
+  const setKeepAwake = useCallback((on: boolean) => {
+    writeKeepAwake(on);
+    setKeepAwakeState(on);
+  }, []);
   useScreenWakeLock(
-    conn === 'connected' || conn === 'connecting' || conn === 'reconnecting'
+    keepAwake && (conn === 'connected' || conn === 'connecting' || conn === 'reconnecting')
   );
 
   const clearRemoteAudio = useCallback(() => {
@@ -1935,6 +1944,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     const timer = window.setTimeout(() => setSoundFixOffered(false), 30_000);
     return () => window.clearTimeout(timer);
   }, [soundFixOffered]);
+  const lastReturnReconnectRef = useRef(0);
   const freshReconnect = useCallback(async () => {
     logActivity('huddle_auto_rejoin', { reason: 'sound_fix' });
     leaveIntentionalRef.current = true;
@@ -1951,6 +1961,8 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     setConn('reconnecting');
     await joinRef.current();
   }, [disconnectRoom]);
+  const freshReconnectRef = useRef(freshReconnect);
+  freshReconnectRef.current = freshReconnect;
   const soundHelp = (className: string) =>
     conn === 'connected' && !needSoundTap ? (
       <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-sm ${className}`} data-huddle-sound-help="true">
@@ -1967,6 +1979,15 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           <Volume2 size={16} aria-hidden />
           No sound? Tap to fix
         </button>
+        <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 font-semibold opacity-90" data-testid="ka-link-keep-awake">
+          <input
+            type="checkbox"
+            checked={keepAwake}
+            onChange={(e) => setKeepAwake(e.target.checked)}
+            className="h-5 w-5 accent-[#d9b45e]"
+          />
+          Keep screen awake
+        </label>
         {soundFixOffered ? (
           <button
             type="button"
@@ -2073,8 +2094,21 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     async (awayMs: number) => {
       const room = roomRef.current;
       if (!room || !mountedRef.current || room.state !== 'connected') return;
-      const plan = returnPlan(awayMs, isAppleMobile());
+      const plan = returnPlan(awayMs, isAppleMobile(), { phone: isPhoneOrTablet(), lastReconnectAt: lastReturnReconnectRef.current });
       if (!plan.rebuild) return;
+      if (plan.reconnect) {
+        // Do for them what fixed it by hand: leave this connection and join again.
+        lastReturnReconnectRef.current = Date.now();
+        logActivity('huddle_auto_rejoin', { reason: 'returned_reconnect', outageSec: Math.round(awayMs / 1000), keepAwake: keepAwakeRef.current });
+        setNotice('Welcome back — reconnecting your sound…');
+        window.setTimeout(() => setNotice((cur) => (cur?.startsWith('Welcome back') ? null : cur)), 6_000);
+        // A little spread so a whole room coming back from WhatsApp doesn't ask at once.
+        await new Promise((r) => window.setTimeout(r, Math.round(Math.random() * 1_200)));
+        if (roomRef.current !== room || !mountedRef.current) return;
+        await freshReconnectRef.current();
+        if (plan.askTap) armTapToHear();
+        return;
+      }
       logActivity('huddle_audio_resumed', {
         reason: plan.resubscribe ? 'returned_resubscribe' : 'returned_rebuild',
         outageSec: Math.round(awayMs / 1000),
