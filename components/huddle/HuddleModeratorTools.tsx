@@ -15,6 +15,8 @@ export type ModeratorTarget = {
   handRaised: boolean;
   moderator: boolean;
   reader: boolean;
+  /** Visitor from the lobby (no account): no Bible reader, no warn/block. */
+  guest?: boolean;
 };
 
 export function ModeratorRoomBar({
@@ -115,6 +117,14 @@ export function moderatorActionsFor(target: ModeratorTarget, micLock: boolean, i
   if (isHost && target.micOn && !target.moderator) {
     out.push({ action: 'ask-mute', label: 'Ask them to mute', Icon: BellRing });
   }
+  // Nov 28: visitors get one clear choice — give them the mic (they tap Unmute themselves).
+  if (target.guest) {
+    if (!target.micOn) out.push({ action: 'allow-mic', label: 'Let them speak', Icon: Mic });
+    else out.push({ action: 'mute', label: 'Mute their mic', Icon: MicOff });
+    if (target.handRaised) out.push({ action: 'lower-hand', label: 'Lower their hand', Icon: Hand });
+    out.push({ action: 'remove', label: 'Remove from Ka Link', Icon: UserMinus, danger: true, confirm: `Remove ${target.name}? They will need a new invite to come back.` });
+    return out;
+  }
   if (micLock && !target.moderator && !target.reader) {
     out.push({ action: 'allow-mic', label: 'Let them speak', Icon: Mic });
     out.push({ action: 'revoke-mic', label: 'Done speaking (take mic back)', Icon: MicOff });
@@ -125,7 +135,7 @@ export function moderatorActionsFor(target: ModeratorTarget, micLock: boolean, i
   out.push(
     target.micOn
       ? { action: 'mute', label: 'Mute their mic', Icon: MicOff }
-      : { action: 'unmute', label: 'Unmute their mic', Icon: Mic }
+      : { action: 'unmute', label: 'Ask them to unmute', Icon: Mic }
   );
   if (target.handRaised) out.push({ action: 'lower-hand', label: 'Lower their hand', Icon: Hand });
   if (!target.moderator) {

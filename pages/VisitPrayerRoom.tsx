@@ -23,6 +23,7 @@ import {
   parseHandRaised,
 } from '../lib/huddlePresence';
 import { isRunningInstalled } from '../lib/installPrompt';
+import { HUDDLE_CONDUCT_TOPIC, parseConductNotice } from '../lib/memberConduct';
 
 /**
  * Ka Link lobby (Nov 28): someone outside PLCC opens a moderator's invite link, types
@@ -235,6 +236,8 @@ const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: ()
   const [speaking, setSpeaking] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [help, setHelp] = useState<ReturnType<typeof micBlockedHelp> | null>(null);
+  /** A moderator let me speak: show the big "Tap to unmute" button until I do. */
+  const [askedToSpeak, setAskedToSpeak] = useState(false);
   const droppedRef = useRef(onDropped);
   droppedRef.current = onDropped;
   const leaveRef = useRef(onLeave);
@@ -267,8 +270,24 @@ const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: ()
         const before = canSpeakRef.current;
         sync();
         const now = huddleMicrophonePublishAllowed(room.localParticipant.permissions) && room.localParticipant.permissions?.canPublish !== false;
-        if (now && !before) setNotice('A moderator has let you speak. Tap Unmute when you are ready.');
+        if (now && !before) {
+          setAskedToSpeak(true);
+          try {
+            navigator.vibrate?.(200);
+          } catch {
+            /* fine */
+          }
+        }
         if (!now && room.localParticipant.isMicrophoneEnabled) void room.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
+      })
+      .on(RoomEvent.DataReceived, (payload: Uint8Array, _p: unknown, _k: unknown, topic?: string) => {
+        if (topic !== HUDDLE_CONDUCT_TOPIC) return;
+        const n = parseConductNotice(payload);
+        if (n?.t === 'ask-unmute') {
+          sync();
+          setAskedToSpeak(true);
+        }
+        if (n?.t === 'ask-mute' && room.localParticipant.isMicrophoneEnabled) setNotice('A moderator asks you to mute your mic, please.');
       })
       .on(RoomEvent.ActiveSpeakersChanged, (list) => setSpeaking(list.map((p) => p.name || 'Someone').slice(0, 3)))
       .on(RoomEvent.Reconnecting, () => setState('reconnecting'))
@@ -341,6 +360,7 @@ const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: ()
     try {
       await room.localParticipant.setMicrophoneEnabled(next);
       setMicOn(room.localParticipant.isMicrophoneEnabled);
+      if (room.localParticipant.isMicrophoneEnabled) setAskedToSpeak(false);
       setNotice(null);
       setHelp(null);
     } catch (err) {
@@ -383,6 +403,16 @@ const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: ()
         {needTap ? (
           <button type="button" onClick={() => void tapToHear()} className="mt-5 flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#d9b45e] px-6 font-extrabold text-[#16251f]">
             <Volume2 size={18} aria-hidden /> Tap to hear the prayer
+          </button>
+        ) : null}
+        {askedToSpeak && canSpeak && !micOn ? (
+          <button
+            type="button"
+            onClick={() => void toggleMic()}
+            className="mt-6 flex min-h-[64px] w-full items-center justify-center gap-2.5 rounded-2xl bg-[#d9b45e] px-5 text-lg font-extrabold text-[#16251f] shadow-xl animate-pulse"
+            data-testid="visitor-tap-to-unmute"
+          >
+            <Mic size={22} aria-hidden /> You can speak — tap to unmute
           </button>
         ) : null}
         {notice ? <p className="mt-5 rounded-2xl bg-white/10 px-4 py-3 text-sm font-semibold">{notice}</p> : null}

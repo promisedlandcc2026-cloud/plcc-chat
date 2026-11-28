@@ -292,6 +292,8 @@ type Tile = {
   away: AwayReason | null;
   /** Their phone/browser is blocking the microphone (they set this themselves). */
   micBlocked: boolean;
+  /** A moderator asked them to unmute; waiting for them to tap Unmute. */
+  askedToSpeak: boolean;
 };
 
 /** Phase 3 (#18): a Ka Link team leader (e.g. Pr. Grace) tells the moderators they are ready. */
@@ -558,6 +560,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   const lobbyTickRef = useRef<() => void>(() => undefined);
   const [tiles, setTiles] = useState<Tile[]>([]);
   const tilesRef = useRef<Tile[]>([]);
+  /** Nov 28: who a moderator asked to unmute (identity → when), shown until they do. */
+  const askedToSpeakRef = useRef<Map<string, number>>(new Map());
+  const refreshTilesRef = useRef<() => void>(() => undefined);
   tilesRef.current = tiles;
   const [roster, setRoster] = useState<HuddleRosterEntry[]>([]);
   const [activeTab, setActiveTab] = useState<HuddleMobileTabId | null>(null);
@@ -863,6 +868,15 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
         signal: signalLevel(p.connectionQuality),
         away: isLocal ? localAwayRef.current : awayRef.current.get(p.identity) ?? null,
         micBlocked: parseMicBlocked(p.metadata),
+        askedToSpeak: (() => {
+          const at = askedToSpeakRef.current.get(p.identity);
+          if (!at) return false;
+          if (micPub?.track && !micPub.isMuted) {
+            askedToSpeakRef.current.delete(p.identity);
+            return false;
+          }
+          return Date.now() - at < 3 * 60_000;
+        })(),
       });
     };
 
@@ -896,6 +910,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     setMusicActive(roomHasHuddleMusic(collectRoomPublications(room)));
     setRoster((prev) => syncRosterFromTiles(prev, sorted));
   }, []);
+  refreshTilesRef.current = () => {
+    if (roomRef.current) refreshTiles(roomRef.current);
+  };
 
   const disconnectRoom = useCallback(async () => {
     // Stop music while roomRef still points at the live room (unpublish needs it).
@@ -2714,7 +2731,13 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
       setModError(null);
       try {
         const result = await moderateHuddle(channelId, action, targetIdentity);
-        if (action === 'unmute' && result.asked) setNotice('Asked them to unmute. Their mic is unlocked; they tap Unmute when ready.');
+        if ((action === 'unmute' || action === 'allow-mic') && targetIdentity) {
+          // Ka Link can't switch on someone else's mic (phones don't allow it): they tap Unmute.
+          askedToSpeakRef.current.set(targetIdentity, Date.now());
+          const who = tilesRef.current.find((x) => x.identity === targetIdentity)?.name || 'They';
+          setNotice(`${who} can speak now. They'll see a button to unmute — their mic turns green when they tap it.`);
+          refreshTilesRef.current();
+        }
         if (action === 'unmute-all') setNotice('Asked muted participants to unmute when ready.');
         if (action === 'remind-mute-all') {
           setNotice(result.reminded > 0
@@ -3858,6 +3881,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                           ) : tile.team === 'leader' ? (
                             <span className="pr-role is-reader"><HandHeart size={12} aria-hidden /> Leader</span>
                           ) : null}
+                          {tile.askedToSpeak && !tile.micOn && !tile.micBlocked ? (
+                            <span className="pr-role is-reader" data-testid="ka-link-asked-badge"><Mic size={12} aria-hidden /> Can speak · waiting</span>
+                          ) : null}
                           {tile.micBlocked && !tile.micOn ? (
                             <span className="pr-role is-weak" data-testid="ka-link-mic-blocked-badge"><MicOff size={12} aria-hidden /> Mic blocked on phone</span>
                           ) : null}
@@ -3969,6 +3995,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                     handRaised: t.handRaised,
                     moderator: t.moderator,
                     reader: t.reader,
+                    guest: t.identity.startsWith('guest-'),
                   }}
                   micLock={stage.micLock}
                   isHost={isHost}
