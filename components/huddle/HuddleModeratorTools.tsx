@@ -1,5 +1,5 @@
 import React from 'react';
-import { BellRing, BookOpen, Hand, Loader2, Lock, Mic, MicOff, ShieldBan, Unlock, UserMinus, X } from 'lucide-react';
+import { BellRing, BookOpen, Hand, Loader2, Lock, Mic, MicOff, MoreHorizontal, ShieldBan, Unlock, UserMinus, X } from 'lucide-react';
 import type { HuddleModerateAction } from '../../lib/communityChatClient';
 
 /**
@@ -37,32 +37,66 @@ export function ModeratorRoomBar({
   /** Only for the moderator who opened the Ka Link (host). */
   onRemindMute?: () => void;
 }) {
+  // Nov 28: one tidy row — Lock mics · Mute all · More (the rest). Raised hands get their own
+  // button only while there are hands up, so the panel stays calm.
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const run = (fn: () => void) => () => {
+    setMoreOpen(false);
+    fn();
+  };
   return (
     <div className="pr-mod-bar" role="group" aria-label="Moderator controls" data-testid="huddle-moderator-bar">
-      <button
-        type="button"
-        onClick={onToggleLock}
-        disabled={busy}
-        className={`pr-tool ${micLock ? 'is-locked' : ''}`}
-        aria-pressed={micLock}
-      >
-        {micLock ? <Unlock size={16} aria-hidden /> : <Lock size={16} aria-hidden />}
-        {micLock ? 'Unlock mics' : 'Lock mics'}
-      </button>
-      <button type="button" onClick={onLowerAll} disabled={busy || handsCount === 0} className="pr-tool">
-        <Hand size={16} aria-hidden /> Lower all hands{handsCount ? ` (${handsCount})` : ''}
-      </button>
-      {onRemindMute ? (
-        <button type="button" onClick={onRemindMute} disabled={busy} className="pr-tool is-gold" data-testid="remind-mute-all">
-          <BellRing size={16} aria-hidden /> Remind all to mute
+      <div className="pr-mod-row">
+        <button
+          type="button"
+          onClick={onToggleLock}
+          disabled={busy}
+          className={`pr-tool ${micLock ? 'is-locked is-on' : ''}`}
+          aria-pressed={micLock}
+        >
+          {micLock ? <Unlock size={15} aria-hidden /> : <Lock size={15} aria-hidden />}
+          {micLock ? 'Unlock mics' : 'Lock mics'}
+        </button>
+        <button type="button" onClick={onMuteAll} disabled={busy} className="pr-tool">
+          <MicOff size={15} aria-hidden /> Mute all
+        </button>
+        <div className="pr-mod-more">
+          <button
+            type="button"
+            onClick={() => setMoreOpen((o) => !o)}
+            className={`pr-tool is-icon ${moreOpen ? 'is-on' : ''}`}
+            aria-expanded={moreOpen}
+            aria-haspopup="menu"
+            aria-label="More host controls"
+            data-testid="huddle-moderator-more"
+          >
+            <MoreHorizontal size={17} aria-hidden />
+          </button>
+          {moreOpen ? (
+            <>
+              <button type="button" className="pr-mod-scrim" aria-label="Close" onClick={() => setMoreOpen(false)} />
+              <div className="pr-mod-menu" role="menu">
+                <button type="button" role="menuitem" onClick={run(onLowerAll)} disabled={busy || handsCount === 0}>
+                  <Hand size={16} aria-hidden /> Lower all hands{handsCount ? ` (${handsCount})` : ''}
+                </button>
+                {onRemindMute ? (
+                  <button type="button" role="menuitem" onClick={run(onRemindMute)} disabled={busy} data-testid="remind-mute-all">
+                    <BellRing size={16} aria-hidden /> Remind all to mute
+                  </button>
+                ) : null}
+                <button type="button" role="menuitem" onClick={run(onUnmuteAll)} disabled={busy || micLock}>
+                  <Mic size={16} aria-hidden /> Ask all to unmute
+                </button>
+              </div>
+            </>
+          ) : null}
+        </div>
+      </div>
+      {handsCount > 0 ? (
+        <button type="button" onClick={onLowerAll} disabled={busy} className="pr-tool pr-mod-hands">
+          <Hand size={15} aria-hidden /> Lower all hands ({handsCount})
         </button>
       ) : null}
-      <button type="button" onClick={onMuteAll} disabled={busy} className="pr-tool">
-        <MicOff size={16} aria-hidden /> Mute all
-      </button>
-      <button type="button" onClick={onUnmuteAll} disabled={busy || micLock} className="pr-tool">
-        <Mic size={16} aria-hidden /> Ask all to unmute
-      </button>
       {micLock ? (
         <p className="pr-mod-hint">Mics are locked. Members raise a hand; tap a name to let them speak.</p>
       ) : null}
