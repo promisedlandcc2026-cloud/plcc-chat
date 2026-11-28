@@ -14,7 +14,7 @@ const SHARE_OPTIONS: Array<[PrayerRequestShare, string, string]> = [
 function Sheet({ title, icon, onClose, children }: { title: string; icon: React.ReactNode; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="pr-sheet-backdrop" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="pr-sheet" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="pr-sheet kl-light" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2.5 text-lg font-extrabold">
             <span className="pr-info-icon">{icon}</span>

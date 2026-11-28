@@ -867,6 +867,8 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     };
 
     push(room.localParticipant, true);
+    // Nov 28: a moderator may lower my hand (Lower all hands / Let them speak): keep my button in step.
+    setHandRaised(parseHandRaised(room.localParticipant.metadata));
     const remotes = Array.from(room.remoteParticipants.values()).sort((a, b) =>
       displayName(a).localeCompare(displayName(b))
     );
@@ -2549,7 +2551,8 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     const room = roomRef.current;
     if (!room) return;
     const local: LocalParticipant = room.localParticipant;
-    const next = !handRaised;
+    // From the room's own record, not the button's last state (a moderator may have lowered it).
+    const next = !parseHandRaised(local.metadata);
     try {
       // First raise: take the next number in the room; after that keep the same number.
       const handNo = next

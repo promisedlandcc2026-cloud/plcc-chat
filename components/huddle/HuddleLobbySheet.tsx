@@ -84,7 +84,7 @@ export const HuddleLobbySheet: React.FC<{
         role="dialog"
         aria-modal="true"
         aria-label="Lobby"
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[#fffdf7] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[#16251f] shadow-2xl sm:rounded-3xl"
+        className="kl-light max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[#fffdf7] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[#16251f] shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
         data-testid="ka-link-lobby-sheet"
       >

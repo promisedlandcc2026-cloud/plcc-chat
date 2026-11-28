@@ -32,7 +32,7 @@ import { isRunningInstalled } from '../lib/installPrompt';
 type Phase = 'form' | 'waiting' | 'room' | 'denied' | 'ended' | 'full';
 
 const shell = 'min-h-[100dvh] w-full bg-[#0f3d2c] text-[#fbf7ee] flex flex-col items-center px-5 py-8';
-const card = 'w-full max-w-md rounded-3xl bg-[#fffdf7] text-[#16251f] p-6 shadow-2xl';
+const card = 'kl-light w-full max-w-md rounded-3xl bg-[#fffdf7] text-[#16251f] p-6 shadow-2xl';
 const field = 'mt-1.5 w-full min-h-[50px] rounded-2xl border border-[#eadfca] bg-[#f6f1e6] px-4 text-[16px] outline-none focus:border-[#d9b45e]';
 
 export const VisitPrayerRoom: React.FC = () => {
@@ -125,7 +125,7 @@ export const VisitPrayerRoom: React.FC = () => {
 
   const header = (
     <div className="mb-6 flex flex-col items-center text-center">
-      <img src="/prayer-room/prayer-emblem.png" alt="" aria-hidden className="h-16 w-16" />
+      <img src="/prayer-room/plcc-logo.png" alt="PLCC" className="h-20 w-20 rounded-full shadow-lg" />
       <p className="mt-3 text-xs font-black uppercase tracking-[0.25em] text-[#f1d58a]">PLCC Ka Link</p>
       <h1 className="mt-1 text-2xl font-extrabold">{admission?.roomName || ticket?.roomName || 'Prayer room'}</h1>
       <p className="mt-1 text-sm text-[#f4ecdb]/80">Promised Land Christian Center</p>
@@ -360,7 +360,7 @@ const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: ()
     <main className={shell}>
       <div ref={audioBox} className="hidden" aria-hidden />
       <div className="flex w-full max-w-md flex-1 flex-col items-center text-center">
-        <img src="/prayer-room/prayer-emblem.png" alt="" aria-hidden className="h-16 w-16" />
+        <img src="/prayer-room/plcc-logo.png" alt="PLCC" className="h-20 w-20 rounded-full shadow-lg" />
         <p className="mt-3 text-xs font-black uppercase tracking-[0.25em] text-[#f1d58a]">PLCC Ka Link · Visitor</p>
         <h1 className="mt-1 text-2xl font-extrabold">{admission.roomName}</h1>
         <p className="mt-1 text-sm text-[#f4ecdb]/80">Welcome, {name}</p>
@@ -387,7 +387,7 @@ const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: ()
         ) : null}
         {notice ? <p className="mt-5 rounded-2xl bg-white/10 px-4 py-3 text-sm font-semibold">{notice}</p> : null}
         {help ? (
-          <div className="mt-4 w-full rounded-2xl bg-[#fffdf7] p-4 text-left text-[#16251f]">
+          <div className="kl-light mt-4 w-full rounded-2xl bg-[#fffdf7] p-4 text-left text-[#16251f]">
             <p className="font-extrabold">{help.title}</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
               {help.steps.map((s) => (

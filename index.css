@@ -775,3 +775,22 @@ a.kl-row:focus-visible { outline: 2px solid var(--kl-gold); outline-offset: -2px
 .kl-live-mark { color: var(--kl-live); font-weight: 700; }
 .kl-live-dot { display: inline-block; width: 7px; height: 7px; margin: 0 .35rem 1px 0; border-radius: 50%; background: var(--kl-live); box-shadow: 0 0 0 3px rgba(31, 157, 85, .18); animation: kl-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .kl-live-dot { animation: none; } }
+
+/* Nov 28: light cards that must stay light in every theme (Ka Link visitor page, lobby,
+   prayer-room sheets). The forest theme was turning their labels ivory and their boxes dark. */
+.kl-light, html.tribes-forest .kl-light { color: #16251f; color-scheme: light; }
+html.tribes-forest .kl-light :is(input, textarea, select), .kl-light :is(input, textarea, select) {
+  background-color: #f6f1e6 !important; color: #16251f !important; border-color: #e2d5b8 !important;
+  -webkit-text-fill-color: #16251f;
+}
+.kl-light :is(input, textarea)::placeholder { color: #7d8a82 !important; -webkit-text-fill-color: #7d8a82; opacity: 1; }
+.kl-light :is(input, textarea, select):focus { border-color: #d9b45e !important; }
+.kl-light input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #f6f1e6 inset !important; -webkit-text-fill-color: #16251f !important; }
+html.tribes-forest .kl-light .bg-\[\#f6f1e6\] { background-color: #f6f1e6 !important; border-color: #eadfca !important; }
+html.tribes-forest .kl-light .bg-white { background-color: #ffffff !important; }
+.kl-light .text-\[\#4a5a52\], html.tribes-forest .kl-light .text-\[\#4a5a52\] { color: #4a5a52 !important; }
+.kl-light .text-\[\#3a4640\], html.tribes-forest .kl-light .text-\[\#3a4640\] { color: #3a4640 !important; }
+.kl-light .text-\[\#16251f\], html.tribes-forest .kl-light .text-\[\#16251f\] { color: #16251f !important; }
+.kl-light .text-\[\#9c2a23\], html.tribes-forest .kl-light .text-\[\#9c2a23\] { color: #9c2a23 !important; }
+.kl-light .text-\[\#7a5a1c\], html.tribes-forest .kl-light .text-\[\#7a5a1c\] { color: #7a5a1c !important; }
+.kl-light .text-white, html.tribes-forest .kl-light .text-white { color: #ffffff !important; }

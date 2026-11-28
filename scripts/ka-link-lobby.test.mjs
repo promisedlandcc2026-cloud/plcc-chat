@@ -63,3 +63,17 @@ describe('lobby screens', () => {
     assert.match(page, /type="tel"/);
   });
 });
+
+describe('Nov 28 evening fixes', () => {
+  const huddle = read('components/community/ConnectVoiceHuddle.tsx');
+  it('my hand button follows the room when a moderator lowers it', () => {
+    assert.match(huddle, /push\(room\.localParticipant, true\);\s*\/\/[^\n]*\n\s*setHandRaised\(parseHandRaised\(room\.localParticipant\.metadata\)\)/);
+    assert.match(huddle, /const next = !parseHandRaised\(local\.metadata\);/);
+  });
+  it('visitor page uses the PLCC logo and stays readable in the forest theme', () => {
+    const page = read('pages/VisitPrayerRoom.tsx');
+    assert.match(page, /\/prayer-room\/plcc-logo\.png/);
+    assert.match(page, /'kl-light /);
+    assert.match(read('index.css'), /html\.tribes-forest \.kl-light :is\(input, textarea, select\)/);
+  });
+});
