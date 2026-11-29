@@ -337,12 +337,13 @@ export const CommunityChatPage: React.FC = () => {
     [groupChannels, intercessors]
   );
   const gatheringIds = useMemo(() => prayerGatheringRoomIds(gatherings), [gatherings]);
-  const activeGroups = groupChannels.filter((c) => !archivedIds.has(c.id) && !gatheringIds.has(c.id));
+  const ministryGroups = groupChannels.filter((c) => c.visibility === 'private' && !gatheringIds.has(c.id));
+  const activeGroups = ministryGroups.filter((c) => !archivedIds.has(c.id));
   const liveRows = useMemo(() => liveHuddleRows(groupChannels, huddleByChannel), [groupChannels, huddleByChannel]);
   const unreadOf = (id: string) => (activeChannelId === id ? 0 : unreadByChannel[id] || 0);
   const prayerUnread = [...gatheringIds].reduce((n, id) => n + unreadOf(id), 0);
   const ministryUnread = activeGroups.reduce((n, c) => n + unreadOf(c.id), 0);
-  const archivedGroups = groupChannels.filter((c) => archivedIds.has(c.id));
+  const archivedGroups = ministryGroups.filter((c) => archivedIds.has(c.id));
   const activeDms = dmRecents.filter((d) => !archivedIds.has(d.channelId));
   const archivedDms = dmRecents.filter((d) => archivedIds.has(d.channelId));
   /** Archived chats for the tab that's showing (DMs on Messages, rooms on Ministries). */
@@ -848,7 +849,7 @@ export const CommunityChatPage: React.FC = () => {
                     </span>
                     <span className="min-w-0 flex-1 text-left">
                       <span className="kl-row-title">Guest Lobby</span>
-                      <span className="kl-row-meta">Invite friends outside PLCC to listen and pray.</span>
+                      <span className="kl-row-meta">Invite guests to request entry to a prayer gathering.</span>
                     </span>
                     <ChevronRight size={18} className="kl-chevron" aria-hidden />
                   </button>
@@ -861,7 +862,7 @@ export const CommunityChatPage: React.FC = () => {
           {activeTab === 'ministries' ? (
             <section role="tabpanel" id="chat-panel-ministries" aria-labelledby="chat-tab-ministries">
               {activeGroups.length === 0 ? (
-                <div className="kl-card kl-empty">No ministry channels are available yet.</div>
+                <div className="kl-card kl-empty">Ministry channels are invite-only. Your channels will appear here.</div>
               ) : (
                 <ul className="kl-list">
                   {activeGroups.map((channel) =>

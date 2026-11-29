@@ -18,7 +18,7 @@ import { GuestRoom, KvBrand, kvCard, kvField, kvShell } from './VisitPrayerRoom'
 
 /**
  * Guest Lobby (Nov 28 evening): one permanent link for people outside PLCC.
- * Guests type a name and phone number, choose a live prayer gathering and listen at once.
+ * Guests type a name and phone number, choose a prayer gathering and wait for a moderator to admit them.
  * They raise a hand; a greeter or moderator lets them speak. If the room is full,
  * they listen in the overflow room instead.
  */
@@ -99,7 +99,7 @@ export const GuestLobbyPage: React.FC = () => {
     }
   }, [rooms, phase, ticket]);
 
-  // Ask for the pass (a guest listens straight away).
+  // Ask for a pass once a moderator admits the guest.
   useEffect(() => {
     if (phase !== 'joining' || !ticket) return undefined;
     let stop = false;
@@ -205,7 +205,12 @@ export const GuestLobbyPage: React.FC = () => {
         ) : phase === 'joining' ? (
           <div className="text-center" role="status" aria-live="polite">
             <Loader2 size={34} className="mx-auto animate-spin text-[#0f3d2c]" aria-hidden />
-            <p className="mt-4 text-lg font-extrabold">Joining the prayer…</p>
+            <p className="mt-4 text-lg font-extrabold">{ticket ? 'Waiting for a moderator…' : 'Sending your request…'}</p>
+            {ticket ? (
+              <button type="button" onClick={() => void leave().then(() => setPhase('pick'))} className="mt-3 min-h-[48px] w-full rounded-2xl border border-[#eadfca] font-bold">
+                Cancel request
+              </button>
+            ) : null}
             {error ? <p className="mt-2 text-sm font-semibold text-[#7a5a1c]">{error}</p> : null}
           </div>
         ) : phase === 'full' ? (
@@ -236,7 +241,7 @@ export const GuestLobbyPage: React.FC = () => {
         ) : (
           <form onSubmit={join} className="space-y-4">
             <p className="text-[15px]">
-              Welcome to PLCC! Join a prayer gathering and listen. When you would like to pray aloud, raise your hand and a moderator will invite you to speak.
+              Use your invitation link to request entry to a prayer gathering. Once a moderator lets you in, you can listen and watch live video when a host turns on their camera.
             </p>
             <label className="block">
               <span className="text-xs font-black uppercase tracking-widest text-[#4a5a52]">Your name</span>
@@ -298,7 +303,7 @@ export const GuestLobbyPage: React.FC = () => {
 
             {error ? <p className="text-sm font-semibold text-[#9c2a23]" role="alert">{error}</p> : null}
             <button type="submit" disabled={!ready} className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0f3d2c] text-base font-bold text-white disabled:opacity-50">
-              <HandHeart size={18} aria-hidden /> Join and listen
+              <HandHeart size={18} aria-hidden /> Request to join
             </button>
             <p className="text-xs text-[#4a5a52]">Your name and number are shown only to the prayer gathering’s moderators.</p>
           </form>
