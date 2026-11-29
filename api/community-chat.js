@@ -1082,7 +1082,7 @@ async function handleBridge(req, res) {
         if (!command.ok) {
           return bad(command.reason === 'name_required' ? 'Give the group a name.' : 'Please check the group details.');
         }
-        if (command.kind !== 'private') return bad('Ministry groups are invite-only.');
+        if (command.kind !== 'private') return bad('Ministry groups are restricted to authorized leaders and moderators.');
         const upstream = await call('channels', 'POST', {
           name: command.name,
           description: command.description,

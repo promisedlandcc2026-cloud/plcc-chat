@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Portal } from './Portal';
 import { Loader2, X } from 'lucide-react';
-import type { ChatPerson, CommunityChatChannel } from '../../lib/communityChatTypes';
+import type { CommunityChatChannel } from '../../lib/communityChatTypes';
 import { createGroup } from '../../lib/communityChatClient';
-import { PeoplePicker } from './PeoplePicker';
 
 /** Leaders: create a group (like WhatsApp "New group"). */
 export const NewGroupSheet: React.FC<{
@@ -12,7 +11,6 @@ export const NewGroupSheet: React.FC<{
 }> = ({ onClose, onCreated }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [people, setPeople] = useState<ChatPerson[]>([]);
   const [announceOnly, setAnnounceOnly] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +25,7 @@ export const NewGroupSheet: React.FC<{
         description: description.trim(),
         kind: 'private',
         ministryId: null,
-        memberIds: people.map((p) => p.id),
+        memberIds: [],
         announceOnly,
       });
       onCreated(channel);
@@ -91,10 +89,9 @@ export const NewGroupSheet: React.FC<{
           </span>
         </label>
 
-        <div className="mt-5">
-          <p className="mb-2 text-sm font-bold text-gray-700">Invite people</p>
-          <PeoplePicker selected={people} onChange={setPeople} />
-        </div>
+        <p className="mt-5 text-sm text-gray-700">
+          Access is limited to moderators, pastors, apostles, and site administrators.
+        </p>
 
         {error ? <p className="text-sm text-burgundy font-semibold mt-4">{error}</p> : null}
         <button

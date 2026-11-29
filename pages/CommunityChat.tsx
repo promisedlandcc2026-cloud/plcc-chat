@@ -337,7 +337,7 @@ export const CommunityChatPage: React.FC = () => {
     [groupChannels, intercessors]
   );
   const gatheringIds = useMemo(() => prayerGatheringRoomIds(gatherings), [gatherings]);
-  const ministryGroups = groupChannels.filter((c) => c.visibility === 'private' && !gatheringIds.has(c.id));
+  const ministryGroups = groupChannels.filter((c) => !gatheringIds.has(c.id));
   const activeGroups = ministryGroups.filter((c) => !archivedIds.has(c.id));
   const liveRows = useMemo(() => liveHuddleRows(groupChannels, huddleByChannel), [groupChannels, huddleByChannel]);
   const unreadOf = (id: string) => (activeChannelId === id ? 0 : unreadByChannel[id] || 0);
@@ -862,7 +862,7 @@ export const CommunityChatPage: React.FC = () => {
           {activeTab === 'ministries' ? (
             <section role="tabpanel" id="chat-panel-ministries" aria-labelledby="chat-tab-ministries">
               {activeGroups.length === 0 ? (
-                <div className="kl-card kl-empty">Ministry channels are invite-only. Your channels will appear here.</div>
+                <div className="kl-card kl-empty">Ministry channels are reserved for authorized leaders and moderators.</div>
               ) : (
                 <ul className="kl-list">
                   {activeGroups.map((channel) =>
