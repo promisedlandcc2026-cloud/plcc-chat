@@ -31,15 +31,19 @@ type Props = {
   creds: DailyCredentials;
   title: string;
   onClose: () => void;
+  minimized?: boolean;
+  onMinimizedChange?: (value: boolean) => void;
+  chat?: React.ReactNode;
   /** Show inside a panel (Prayer Watch) instead of full screen. */
   embedded?: boolean;
 };
 
-export const DailyBackupHuddle: React.FC<Props> = ({ creds, title, onClose, embedded = false }) => {
+export const DailyBackupHuddle: React.FC<Props> = ({ creds, title, onClose, embedded = false, minimized, onMinimizedChange, chat }) => {
   const [state, setState] = useState<'connecting' | 'connected' | 'reconnecting' | 'error'>('connecting');
   const [error, setError] = useState<string | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [muted, setMuted] = useState(true);
+  const [showChat, setShowChat] = useState(false);
   const [needSoundTap, setNeedSoundTap] = useState(false);
 
   const callRef = useRef<DailyCall | null>(null);
@@ -211,16 +215,27 @@ export const DailyBackupHuddle: React.FC<Props> = ({ creds, title, onClose, embe
   };
 
   const enableSound = async () => {
-    setNeedSoundTap(false);
-    for (const el of audioRef.current.values()) {
-      await el.play().catch(() => setNeedSoundTap(true));
-    }
+    const pending: Promise<void>[] = [];
+    for (const element of audioRef.current.values()) pending.push(element.play());
+    const results = await Promise.allSettled(pending);
+    setNeedSoundTap(results.some((result) => result.status === 'rejected'));
   };
 
   const leave = () => {
     leavingRef.current = true;
     onClose();
   };
+
+  if (minimized && !embedded) {
+    return (
+      <div className="pr-mini" role="region" aria-label="Minimized Ka Link">
+        <button type="button" className="pr-mini-main" onClick={() => onMinimizedChange?.(false)}>
+          <span className="pr-mini-title">{title}</span>
+          <span className="pr-mini-sub">Return to Ka Link</span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -234,6 +249,16 @@ export const DailyBackupHuddle: React.FC<Props> = ({ creds, title, onClose, embe
           <p className="text-xs font-semibold text-gold">Live Ka Link · backup line</p>
           <h2 className="text-base font-bold truncate">{title}</h2>
         </div>
+        {!embedded && onMinimizedChange ? (
+          <button type="button" className="min-h-11 px-2 text-sm" onClick={() => onMinimizedChange(true)}>
+            Minimize
+          </button>
+        ) : null}
+        {chat && state === 'connected' ? (
+          <button type="button" className="min-h-11 px-2 text-sm" aria-pressed={showChat} onClick={() => setShowChat((value) => !value)}>
+            Chat
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={leave}
@@ -260,6 +285,7 @@ export const DailyBackupHuddle: React.FC<Props> = ({ creds, title, onClose, embe
         </button>
       ) : null}
 
+      {showChat && chat && state === 'connected' ? <div className="min-h-0 flex-1">{chat}</div> : (
       <div className="flex-1 overflow-y-auto px-4 py-4">
         {state === 'connecting' ? (
           <p className="flex items-center justify-center gap-2 pt-10 text-white/80" role="status">
@@ -295,6 +321,7 @@ export const DailyBackupHuddle: React.FC<Props> = ({ creds, title, onClose, embe
         ) : null}
       </div>
 
+      )}
       <footer className="flex items-center justify-center gap-3 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10">
         <button
           type="button"

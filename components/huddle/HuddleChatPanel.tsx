@@ -11,6 +11,7 @@ type Props = {
   messages: HuddleChatMessage[];
   onSend: (text: string, reply?: HuddleChatReplyRef | null) => Promise<void> | void;
   sending?: boolean;
+  onDelete?: (id: string) => Promise<void>;
 };
 
 /**
@@ -21,8 +22,10 @@ export const HuddleChatPanel: React.FC<Props> = ({
   messages,
   onSend,
   sending = false,
+  onDelete,
 }) => {
   const [draft, setDraft] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<HuddleChatMessage | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -55,9 +58,14 @@ export const HuddleChatPanel: React.FC<Props> = ({
     const reply = replyTo
       ? normalizeHuddleChatReply({ id: replyTo.id, name: replyTo.isLocal ? 'You' : replyTo.senderName, text: replyTo.text })
       : null;
-    setDraft('');
-    setReplyTo(null);
-    await onSend(text, reply);
+    try {
+      setError(null);
+      await onSend(text, reply);
+      setDraft('');
+      setReplyTo(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send the message.');
+    }
   };
 
   return (
@@ -115,6 +123,12 @@ export const HuddleChatPanel: React.FC<Props> = ({
                 >
                   <CornerUpLeft size={13} aria-hidden /> Reply
                 </button>
+                {onDelete ? (
+                  <button type="button" className="min-h-8 px-2 text-xs font-semibold text-white/70"
+                    onClick={() => void onDelete(m.id).catch(() => setError('Could not remove the message.'))}>
+                    Remove
+                  </button>
+                ) : null}
               </div>
             </div>
           ))
@@ -138,6 +152,7 @@ export const HuddleChatPanel: React.FC<Props> = ({
         </div>
       ) : null}
 
+      {error ? <p role="alert" className="px-3 text-sm text-amber-200">{error}</p> : null}
       <form
         onSubmit={(e) => void submit(e)}
         className="px-3 pt-2 pb-1 shrink-0 border-t border-white/10 flex items-end gap-2"
@@ -150,6 +165,7 @@ export const HuddleChatPanel: React.FC<Props> = ({
           ref={inputRef}
           rows={1}
           value={draft}
+          disabled={busy}
           maxLength={HUDDLE_CHAT_MAX_LENGTH}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {

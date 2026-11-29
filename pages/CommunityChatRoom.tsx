@@ -156,6 +156,7 @@ export const CommunityChatRoomPage: React.FC = () => {
   const [canPin, setCanPin] = useState(false);
   /** Moderators: warn, then block, an unruly member (Nov 19). */
   const [conductTarget, setConductTarget] = useState<ConductTarget | null>(null);
+  const [canDeleteOthers, setCanDeleteOthers] = useState(false);
   const [canManage, setCanManage] = useState(false);
   const [roomVisibility, setRoomVisibility] = useState<string | null>(null);
   const [roomDescription, setRoomDescription] = useState<string | null>(null);
@@ -356,6 +357,7 @@ export const CommunityChatRoomPage: React.FC = () => {
   }, [load]);
 
   useEffect(() => {
+    setCanDeleteOthers(false);
     if (isDm || !validChannel || memberAccessState !== 'approved_member') return;
     let alive = true;
     setCanStart(null);
@@ -372,6 +374,7 @@ export const CommunityChatRoomPage: React.FC = () => {
           setCanPost(info.canPost);
           setCanPin(info.canPin);
           setCanManage(info.canManage);
+          setCanDeleteOthers(info.canDeleteOthers);
           setRoomVisibility(info.visibility);
           setRoomDescription(info.description);
           setPins(info.pinned);
@@ -1462,16 +1465,15 @@ export const CommunityChatRoomPage: React.FC = () => {
         />
         {!draft.trim() && !sending && voice.supported ? (
           <MicButton onClick={() => void voice.start()} busy={voice.sending} />
-        ) : (
+        ) : null}
         <button
           type="submit"
           disabled={sending || !draft.trim()}
-          className="min-h-[48px] min-w-[48px] rounded-2xl bg-burgundy text-white flex items-center justify-center disabled:opacity-40"
+          className="min-h-[48px] min-w-[48px] shrink-0 rounded-2xl bg-burgundy text-white flex items-center justify-center disabled:opacity-40"
           aria-label="Send message"
         >
           {sending ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />}
         </button>
-        )}
           </>
         )}
       </form>
@@ -1501,7 +1503,7 @@ export const CommunityChatRoomPage: React.FC = () => {
           message={actionsFor}
           selfId={selfId}
           canEdit={canEditMessage(actionsFor, selfId) && !polls[actionsFor.id] && !cards[actionsFor.id] && !requests[actionsFor.id] && !String(actionsFor.content || '').startsWith(REQUEST_PREFIX) && !String(actionsFor.content || '').startsWith(POLL_MESSAGE_PREFIX) && !isCardMessageText(actionsFor.content)}
-          canDelete={actionsFor.author.id === selfId || isLeader}
+          canDelete={actionsFor.author.id === selfId || isLeader || canDeleteOthers}
           canPin={canPin}
           isPinned={pins.some((p) => p.id === actionsFor.id)}
           onTogglePin={() => void togglePin(actionsFor)}
