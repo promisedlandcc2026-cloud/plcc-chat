@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { ConnectionState, DisconnectReason, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
+import { ConnectionState, DisconnectReason, Room, RoomEvent, Track, type RemoteTrack, type RemoteVideoTrack } from 'livekit-client';
 import { Hand, HandHeart, Headphones, Loader2, LogOut, Mic, MicOff, Radio, Users, Volume2 } from 'lucide-react';
 import {
   askToJoin,
@@ -244,6 +244,8 @@ export const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLe
 }) => {
   const roomRef = useRef<Room | null>(null);
   const audioBox = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [camera, setCamera] = useState<{ track: RemoteVideoTrack; name: string } | null>(null);
   const leavingRef = useRef(false);
   const [state, setState] = useState<'connecting' | 'connected' | 'reconnecting'>('connecting');
   const [needTap, setNeedTap] = useState(false);
@@ -262,9 +264,31 @@ export const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLe
   leaveRef.current = onLeave;
 
   useEffect(() => {
+    const element = videoRef.current;
+    if (!camera || !element) return;
+    camera.track.attach(element);
+    return () => { camera.track.detach(element); };
+  }, [camera]);
+
+  useEffect(() => {
     const room = new Room({ adaptiveStream: true, dynacast: true });
     roomRef.current = room;
+    leavingRef.current = false;
+    setCamera(null);
+    const syncCamera = () => {
+      const candidates = Array.from(room.remoteParticipants.values()).flatMap((participant) => {
+        if (participant.attributes['plcc.role'] !== 'moderator') return [];
+        const publication = participant.getTrackPublication(Track.Source.Camera);
+        if (!publication || publication.isMuted || publication.videoTrack == null) return [];
+        return [{ track: publication.videoTrack, name: participant.name || 'Moderator' }];
+      });
+      setCamera((current) => {
+        const active = candidates.find(({ track }) => track === current?.track) ?? candidates[0];
+        return current?.track === active?.track && current?.name === active?.name ? current : active ?? null;
+      });
+    };
     const sync = () => {
+      syncCamera();
       setPeople(room.remoteParticipants.size + 1);
       const local = room.localParticipant;
       setHand(parseHandRaised(local.metadata));
@@ -275,11 +299,19 @@ export const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLe
     };
     room
       .on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
-        if (track.kind !== Track.Kind.Audio) return;
+        if (track.kind !== Track.Kind.Audio) {
+          syncCamera();
+          return;
+        }
         const el = track.attach();
         audioBox.current?.appendChild(el);
       })
-      .on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => track.detach().forEach((el) => el.remove()))
+      .on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
+        if (track.kind === Track.Kind.Audio) track.detach().forEach((el) => el.remove());
+        else syncCamera();
+      })
+      .on(RoomEvent.TrackUnpublished, syncCamera)
+      .on(RoomEvent.ParticipantAttributesChanged, syncCamera)
       .on(RoomEvent.ParticipantConnected, sync)
       .on(RoomEvent.ParticipantDisconnected, sync)
       .on(RoomEvent.ParticipantMetadataChanged, sync)
@@ -407,23 +439,30 @@ export const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLe
           <p className="kv-room-welcome">Welcome, {name}</p>
         </section>
 
-        <div className="kv-stage" role="status" aria-live="polite">
-          <KvWave live={live} />
-          <div className={`kv-orb ${live ? 'is-live' : ''}`}>
-            {state === 'connected' ? (
-              <>
-                <Headphones size={46} strokeWidth={1.8} className="kv-orb-icon" aria-hidden />
-                <span className="kv-orb-label">{speaking.length ? `${speaking[0]} is praying` : 'Listening'}</span>
-              </>
-            ) : (
-              <>
-                <Loader2 size={34} className="animate-spin text-[#f1d58a]" aria-hidden />
-                <span className="kv-orb-label">{state === 'reconnecting' ? 'Reconnecting…' : 'Joining…'}</span>
-              </>
-            )}
+        {camera ? (
+          <figure className="mt-4 w-full overflow-hidden rounded-2xl bg-[#0e1512] text-white">
+            <video ref={videoRef} autoPlay playsInline muted className="aspect-video w-full object-contain" aria-label={`Live video from ${camera.name}`} />
+            <figcaption className="px-3 py-2 text-sm font-semibold">{camera.name}</figcaption>
+          </figure>
+        ) : (
+          <div className="kv-stage" role="status" aria-live="polite">
+            <KvWave live={live} />
+            <div className={`kv-orb ${live ? 'is-live' : ''}`}>
+              {state === 'connected' ? (
+                <>
+                  <Headphones size={46} strokeWidth={1.8} className="kv-orb-icon" aria-hidden />
+                  <span className="kv-orb-label">{speaking.length ? `${speaking[0]} is praying` : 'Listening'}</span>
+                </>
+              ) : (
+                <>
+                  <Loader2 size={34} className="animate-spin text-[#f1d58a]" aria-hidden />
+                  <span className="kv-orb-label">{state === 'reconnecting' ? 'Reconnecting…' : 'Joining…'}</span>
+                </>
+              )}
+            </div>
+            <KvWave live={live} flip />
           </div>
-          <KvWave live={live} flip />
-        </div>
+        )}
         <p className="kv-count"><Users size={18} aria-hidden /> {people} in the Prayer Room</p>
 
         {needTap ? (

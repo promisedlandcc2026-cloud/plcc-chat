@@ -1,15 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Portal } from './Portal';
 import { Loader2, X } from 'lucide-react';
-import type { ChatGroupKind, ChatPerson, CommunityChatChannel } from '../../lib/communityChatTypes';
-import { createGroup, fetchMyMinistries } from '../../lib/communityChatClient';
+import type { ChatPerson, CommunityChatChannel } from '../../lib/communityChatTypes';
+import { createGroup } from '../../lib/communityChatClient';
 import { PeoplePicker } from './PeoplePicker';
-
-const KINDS: Array<{ kind: ChatGroupKind; title: string; body: string }> = [
-  { kind: 'private', title: 'Private group', body: 'Only the people you add can see it.' },
-  { kind: 'ministry', title: 'Ministry group', body: 'Everyone in the ministry is added automatically.' },
-  { kind: 'open', title: 'Whole church', body: 'Every member can see and join it.' },
-];
 
 /** Leaders: create a group (like WhatsApp "New group"). */
 export const NewGroupSheet: React.FC<{
@@ -18,33 +12,22 @@ export const NewGroupSheet: React.FC<{
 }> = ({ onClose, onCreated }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [kind, setKind] = useState<ChatGroupKind>('private');
-  const [ministryId, setMinistryId] = useState('');
-  const [ministries, setMinistries] = useState<Array<{ id: string; name: string }> | null>(null);
   const [people, setPeople] = useState<ChatPerson[]>([]);
   const [announceOnly, setAnnounceOnly] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (kind !== 'ministry' || ministries) return;
-    fetchMyMinistries()
-      .then(setMinistries)
-      .catch(() => setMinistries([]));
-  }, [kind, ministries]);
-
   const submit = async () => {
     setError(null);
     if (name.trim().length < 2) return setError('Give the group a name.');
-    if (kind === 'ministry' && !ministryId) return setError('Pick the ministry for this group.');
     setBusy(true);
     try {
       const channel = await createGroup({
         name: name.trim(),
         description: description.trim(),
-        kind,
-        ministryId: kind === 'ministry' ? ministryId : null,
-        memberIds: kind === 'open' ? [] : people.map((p) => p.id),
+        kind: 'private',
+        ministryId: null,
+        memberIds: people.map((p) => p.id),
         announceOnly,
       });
       onCreated(channel);
@@ -93,53 +76,6 @@ export const NewGroupSheet: React.FC<{
           className="w-full min-h-[48px] rounded-2xl border border-gray-200 bg-white px-4 text-base focus:outline-none focus:ring-2 focus:ring-burgundy/30"
         />
 
-        <fieldset className="mt-5">
-          <legend className="text-sm font-bold text-gray-700 mb-2">Who can see it</legend>
-          <div className="space-y-2">
-            {KINDS.map((k) => (
-              <label
-                key={k.kind}
-                className={`flex items-start gap-3 rounded-2xl border p-4 cursor-pointer ${
-                  kind === k.kind ? 'border-burgundy bg-burgundy/5' : 'border-gray-200 bg-white'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="group-kind"
-                  checked={kind === k.kind}
-                  onChange={() => setKind(k.kind)}
-                  className="mt-1 h-5 w-5 accent-[#1d372c]"
-                />
-                <span>
-                  <span className="block font-bold text-[#1A1A1A]">{k.title}</span>
-                  <span className="block text-sm text-gray-500">{k.body}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        {kind === 'ministry' ? (
-          <div className="mt-4">
-            <label className="block text-sm font-bold text-gray-700 mb-1" htmlFor="group-ministry">
-              Ministry
-            </label>
-            <select
-              id="group-ministry"
-              value={ministryId}
-              onChange={(e) => setMinistryId(e.target.value)}
-              className="w-full min-h-[52px] rounded-2xl border border-gray-200 bg-white px-4 text-base"
-            >
-              <option value="">{ministries === null ? 'Loading…' : 'Choose a ministry'}</option>
-              {(ministries || []).map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
-
         <label className="mt-5 flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 cursor-pointer">
           <input
             type="checkbox"
@@ -155,14 +91,10 @@ export const NewGroupSheet: React.FC<{
           </span>
         </label>
 
-        {kind !== 'open' ? (
-          <div className="mt-5">
-            <p className="text-sm font-bold text-gray-700 mb-2">
-              {kind === 'ministry' ? 'Add anyone else' : 'Add people'}
-            </p>
-            <PeoplePicker selected={people} onChange={setPeople} />
-          </div>
-        ) : null}
+        <div className="mt-5">
+          <p className="mb-2 text-sm font-bold text-gray-700">Invite people</p>
+          <PeoplePicker selected={people} onChange={setPeople} />
+        </div>
 
         {error ? <p className="text-sm text-burgundy font-semibold mt-4">{error}</p> : null}
         <button

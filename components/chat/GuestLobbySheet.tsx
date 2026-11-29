@@ -3,8 +3,8 @@ import { Check, Copy, DoorOpen, Hand, Headphones, Loader2, Share2, X } from 'luc
 import { fetchGuestLobbyUrl } from '../../lib/communityChatClient';
 
 /**
- * Guest Lobby (Nov 28 evening): share one link with people outside PLCC. They listen first in
- * a live prayer gathering; when they raise a hand, a moderator taps "Let them speak".
+ * Guest Lobby (Nov 28 evening): share one link with people outside PLCC. A moderator admits them
+ * to the prayer gathering and can let them speak when they raise a hand.
  */
 export const GuestLobbySheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [link, setLink] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export const GuestLobbySheet: React.FC<{ onClose: () => void }> = ({ onClose }) 
   };
   const share = async () => {
     if (!link) return;
-    const text = 'Pray with us at Promised Land Christian Center (PLCC Ka Link). Tap the link, type your name and phone number, and join a live prayer gathering:';
+    const text = 'Pray with us at Promised Land Christian Center (PLCC Ka Link). Tap the link, type your name and phone number, and request to join a prayer gathering:';
     try {
       if (navigator.share) await navigator.share({ title: 'PLCC Guest Lobby', text, url: link });
       else await copy();
@@ -74,7 +74,7 @@ export const GuestLobbySheet: React.FC<{ onClose: () => void }> = ({ onClose }) 
           </li>
           <li className="flex gap-3">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f1d58a] text-xs font-black">2</span>
-            <span className="flex flex-1 items-start gap-1.5 text-[15px]"><Headphones size={16} className="mt-0.5 shrink-0 text-[#0f3d2c]" aria-hidden /> They listen straight away, shown as “Name (Visitor)”.</span>
+            <span className="flex flex-1 items-start gap-1.5 text-[15px]"><Headphones size={16} className="mt-0.5 shrink-0 text-[#0f3d2c]" aria-hidden /> A moderator admits them. They can then listen and watch live video.</span>
           </li>
           <li className="flex gap-3">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f1d58a] text-xs font-black">3</span>

@@ -1080,19 +1080,13 @@ async function handleBridge(req, res) {
       if (resource === 'group-create') {
         const command = parseGroupCreateCommand(b);
         if (!command.ok) {
-          return bad(
-            command.reason === 'name_required'
-              ? 'Give the group a name.'
-              : command.reason === 'ministry_required'
-                ? 'Pick the ministry for this group.'
-                : 'Please check the group details.'
-          );
+          return bad(command.reason === 'name_required' ? 'Give the group a name.' : 'Please check the group details.');
         }
+        if (command.kind !== 'private') return bad('Ministry groups are invite-only.');
         const upstream = await call('channels', 'POST', {
           name: command.name,
           description: command.description,
-          channelType: command.kind,
-          ...(command.ministryId ? { ministryId: command.ministryId } : {}),
+          channelType: 'private',
           memberIds: command.memberIds,
         });
         if (!upstream.ok) return fail(upstream, 'Could not create the group.');
