@@ -32,9 +32,9 @@ import { HUDDLE_CONDUCT_TOPIC, parseConductNotice } from '../lib/memberConduct';
  */
 type Phase = 'form' | 'waiting' | 'room' | 'denied' | 'ended' | 'full';
 
-const shell = 'kv-shell min-h-[100dvh] w-full text-[#fbf7ee] flex flex-col items-center px-5 py-8';
-const card = 'kl-light w-full max-w-md rounded-3xl bg-[#fffdf7] text-[#16251f] p-6 shadow-2xl';
-const field = 'mt-1.5 w-full min-h-[50px] rounded-2xl border border-[#eadfca] bg-[#f6f1e6] px-4 text-[16px] outline-none focus:border-[#d9b45e]';
+export const kvShell = 'kv-shell min-h-[100dvh] w-full text-[#fbf7ee] flex flex-col items-center px-5 py-8';
+export const kvCard = 'kl-light w-full max-w-md rounded-3xl bg-[#fffdf7] text-[#16251f] p-6 shadow-2xl';
+export const kvField = 'mt-1.5 w-full min-h-[50px] rounded-2xl border border-[#eadfca] bg-[#f6f1e6] px-4 text-[16px] outline-none focus:border-[#d9b45e]';
 
 export const VisitPrayerRoom: React.FC = () => {
   const { channelId = '' } = useParams();
@@ -148,9 +148,9 @@ export const VisitPrayerRoom: React.FC = () => {
   }
 
   return (
-    <main className={shell}>
+    <main className={kvShell}>
       {header}
-      <div className={card}>
+      <div className={kvCard}>
         {phase === 'form' ? (
           invite ? (
             <form onSubmit={submit} className="space-y-4">
@@ -159,12 +159,12 @@ export const VisitPrayerRoom: React.FC = () => {
               </p>
               <label className="block">
                 <span className="text-xs font-black uppercase tracking-widest text-[#4a5a52]">Your name</span>
-                <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} required enterKeyHint="next" />
+                <input className={kvField} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} required enterKeyHint="next" />
               </label>
               <label className="block">
                 <span className="text-xs font-black uppercase tracking-widest text-[#4a5a52]">Phone number</span>
                 <input
-                  className={field}
+                  className={kvField}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   type="tel"
@@ -218,7 +218,7 @@ export const VisitPrayerRoom: React.FC = () => {
 };
 
 /** Logo, PLCC KA LINK and GUEST ACCESS (Nov 28 mockup). */
-const KvBrand: React.FC = () => (
+export const KvBrand: React.FC = () => (
   <div className="kv-brand">
     <img src="/prayer-room/plcc-logo.png" alt="PLCC" className="kv-logo" />
     <p className="kv-title">PLCC KA LINK</p>
@@ -236,7 +236,7 @@ const KvWave: React.FC<{ live: boolean; flip?: boolean }> = ({ live, flip }) => 
 );
 
 /** Listening room for a visitor: hear the prayer, raise a hand, speak when allowed. */
-const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: () => void; onDropped: () => void }> = ({
+export const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: () => void; onDropped: () => void }> = ({
   admission,
   name,
   onLeave,
@@ -396,7 +396,7 @@ const GuestRoom: React.FC<{ admission: LobbyAdmission; name: string; onLeave: ()
 
   const live = state === 'connected' && speaking.length > 0;
   return (
-    <main className={`${shell} kv-room`}>
+    <main className={`${kvShell} kv-room`}>
       <div ref={audioBox} className="hidden" aria-hidden />
       <div className="flex w-full max-w-xl flex-1 flex-col items-center text-center">
         <KvBrand />

@@ -1053,6 +1053,7 @@ export async function fetchKaLinkPasses(): Promise<Array<{ channelId: string; na
 // ---- Ka Link lobby (Nov 28): visitors outside PLCC wait until a moderator admits them ----
 
 export type LobbyWaiting = { id: string; name: string; phone: string; waitingSince: string };
+export type LobbyGuest = LobbyWaiting & { identity: string };
 
 /** Moderators: a 24-hour invite code for this prayer room. */
 export async function createLobbyInvite(channelId: string): Promise<{ invite: string; expiresAt: string }> {
@@ -1060,9 +1061,16 @@ export async function createLobbyInvite(channelId: string): Promise<{ invite: st
 }
 
 /** Moderators: visitors waiting to be let in, oldest first. */
-export async function fetchLobbyWaiting(channelId: string): Promise<{ waiting: LobbyWaiting[]; needsSetup: boolean }> {
-  const d = await postJson<{ waiting?: LobbyWaiting[]; needsSetup?: boolean }>('ka-link-lobby-list', { channelId }, 'Could not load the waiting room.');
-  return { waiting: Array.isArray(d.waiting) ? d.waiting : [], needsSetup: d.needsSetup === true };
+export async function fetchLobbyWaiting(channelId: string): Promise<{ waiting: LobbyWaiting[]; guests: LobbyGuest[]; needsSetup: boolean }> {
+  const d = await postJson<{ waiting?: LobbyWaiting[]; guests?: LobbyGuest[]; needsSetup?: boolean }>('ka-link-lobby-list', { channelId }, 'Could not load the waiting room.');
+  return { waiting: Array.isArray(d.waiting) ? d.waiting : [], guests: Array.isArray(d.guests) ? d.guests : [], needsSetup: d.needsSetup === true };
+}
+
+/** Any member: the church's permanent Guest Lobby link (Nov 28 evening). */
+export async function fetchGuestLobbyUrl(origin = typeof window !== 'undefined' ? window.location.origin : ''): Promise<string> {
+  const d = await postJson<{ guestCode?: string }>('ka-link-guest-link', {}, 'Could not get the guest link.');
+  if (!d.guestCode) throw new Error('The Guest Lobby is not set up yet.');
+  return `${origin}/guest?k=${encodeURIComponent(d.guestCode)}`;
 }
 
 /** Moderators: let a visitor in, or turn them away. */

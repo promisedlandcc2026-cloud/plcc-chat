@@ -52,8 +52,20 @@ export function saveTicket(t: LobbyTicket | null, channelId: string) {
   }
 }
 
-export async function askToJoin(channelId: string, invite: string, name: string, phone: string): Promise<LobbyTicket> {
-  const d = await post<{ requestId: string; secret: string; roomName?: string }>('ka-link-lobby-join', { channelId, invite, name, phone });
+export type GuestRoomChoice = { id: string; name: string; key: string; live: boolean; count: number };
+
+/** Guest Lobby: the prayer gatherings a guest may join, live ones first. */
+export async function guestRooms(guestCode: string): Promise<GuestRoomChoice[]> {
+  const d = await post<{ rooms?: GuestRoomChoice[] }>('ka-link-guest-rooms', { guestCode });
+  return Array.isArray(d.rooms) ? d.rooms : [];
+}
+
+/** invite: a moderator's room link (wait to be let in). guestCode: the Guest Lobby (listen at once). */
+export async function askToJoin(channelId: string, invite: string, name: string, phone: string, guestCode = ''): Promise<LobbyTicket> {
+  const d = await post<{ requestId: string; secret: string; roomName?: string }>(
+    'ka-link-lobby-join',
+    guestCode && !invite ? { channelId, guestCode, name, phone } : { channelId, invite, name, phone }
+  );
   return { channelId, requestId: d.requestId, secret: d.secret, name, roomName: d.roomName || 'PLCC prayer room' };
 }
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BellRing, BookOpen, Hand, Loader2, Lock, Mic, MicOff, MoreHorizontal, ShieldBan, Unlock, UserMinus, X } from 'lucide-react';
+import { BellRing, BookOpen, Hand, Loader2, Mic, MicOff, MoreHorizontal, ShieldBan, Unlock, UserMinus, X } from 'lucide-react';
 import type { HuddleModerateAction } from '../../lib/communityChatClient';
 
 /**
@@ -39,7 +39,7 @@ export function ModeratorRoomBar({
   /** Only for the moderator who opened the Ka Link (host). */
   onRemindMute?: () => void;
 }) {
-  // Nov 28: one tidy row — Lock mics · Mute all · More (the rest). Raised hands get their own
+  // Nov 28: one tidy row — Mute all · More (the rest). Raised hands get their own
   // button only while there are hands up, so the panel stays calm.
   const [moreOpen, setMoreOpen] = React.useState(false);
   const run = (fn: () => void) => () => {
@@ -49,16 +49,12 @@ export function ModeratorRoomBar({
   return (
     <div className="pr-mod-bar" role="group" aria-label="Moderator controls" data-testid="huddle-moderator-bar">
       <div className="pr-mod-row">
-        <button
-          type="button"
-          onClick={onToggleLock}
-          disabled={busy}
-          className={`pr-tool ${micLock ? 'is-locked is-on' : ''}`}
-          aria-pressed={micLock}
-        >
-          {micLock ? <Unlock size={15} aria-hidden /> : <Lock size={15} aria-hidden />}
-          {micLock ? 'Unlock mics' : 'Lock mics'}
-        </button>
+        {/* Nov 28: 'Lock mics' button removed (Mute all covers it); Unlock stays only if a room is still locked. */}
+        {micLock ? (
+          <button type="button" onClick={onToggleLock} disabled={busy} className="pr-tool is-locked is-on" aria-pressed>
+            <Unlock size={15} aria-hidden /> Unlock mics
+          </button>
+        ) : null}
         <button type="button" onClick={onMuteAll} disabled={busy} className="pr-tool">
           <MicOff size={15} aria-hidden /> Mute all
         </button>

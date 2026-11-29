@@ -114,7 +114,7 @@ import { HUDDLE_CONDUCT_TOPIC, isConductTargetId, parseConductNotice, type Condu
 import { VAULT_URL } from '../../lib/appLinks';
 import { GuidelinesSheet, MicBlockedSheet, PrayerRequestSheet } from './PrayerRoomSheets';
 import { HuddleLobbySheet } from '../huddle/HuddleLobbySheet';
-import { fetchLobbyWaiting, type LobbyWaiting } from '../../lib/communityChatClient';
+import { fetchLobbyWaiting, type LobbyGuest, type LobbyWaiting } from '../../lib/communityChatClient';
 import { isRunningInstalled } from '../../lib/installPrompt';
 import { findSanctumOverflow, isRoomFullError, OVERFLOW_DASHBOARD_URL, overflowMoveHref, type SanctumOverflow } from '../../lib/sanctumOverflow';
 import { useAuth } from '../../context/AuthContext';
@@ -556,6 +556,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   /** Ka Link lobby (Nov 28): visitors outside PLCC waiting for a moderator. */
   const [lobbyOpen, setLobbyOpen] = useState(false);
   const [lobbyWaiting, setLobbyWaiting] = useState<LobbyWaiting[]>([]);
+  const [lobbyGuests, setLobbyGuests] = useState<LobbyGuest[]>([]);
   const [lobbyNeedsSetup, setLobbyNeedsSetup] = useState(false);
   const lobbyTickRef = useRef<() => void>(() => undefined);
   const [tiles, setTiles] = useState<Tile[]>([]);
@@ -2817,6 +2818,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           const r = await fetchLobbyWaiting(channelId);
           if (stop) return;
           setLobbyWaiting(r.waiting);
+          setLobbyGuests(r.guests);
           setLobbyNeedsSetup(r.needsSetup);
         } catch {
           /* keep what we have; try again next time */
@@ -2901,6 +2903,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           channelId={channelId}
           roomName={title}
           waiting={lobbyWaiting}
+          guestsHere={lobbyGuests.filter((g) => tiles.some((t) => t.identity === g.identity))}
           needsSetup={lobbyNeedsSetup}
           onChanged={() => lobbyTickRef.current()}
           onClose={() => setLobbyOpen(false)}

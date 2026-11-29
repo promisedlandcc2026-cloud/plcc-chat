@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, Copy, DoorOpen, Loader2, Share2, X } from 'lucide-react';
-import { createLobbyInvite, decideLobbyEntry, lobbyInviteUrl, type LobbyWaiting } from '../../lib/communityChatClient';
+import { createLobbyInvite, decideLobbyEntry, lobbyInviteUrl, type LobbyGuest, type LobbyWaiting } from '../../lib/communityChatClient';
 
 /** "5 min" since the visitor asked to join. */
 export function waitedLabel(since: string, now = Date.now()): string {
@@ -18,10 +18,12 @@ export const HuddleLobbySheet: React.FC<{
   channelId: string;
   roomName: string;
   waiting: LobbyWaiting[];
+  /** Guests in the room right now (Guest Lobby or let in), for greeters. */
+  guestsHere?: LobbyGuest[];
   needsSetup: boolean;
   onChanged: () => void;
   onClose: () => void;
-}> = ({ channelId, roomName, waiting, needsSetup, onChanged, onClose }) => {
+}> = ({ channelId, roomName, waiting, guestsHere = [], needsSetup, onChanged, onClose }) => {
   const [link, setLink] = useState<string | null>(null);
   const [linkBusy, setLinkBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -133,6 +135,21 @@ export const HuddleLobbySheet: React.FC<{
             </ul>
           )}
         </section>
+
+        {guestsHere.length ? (
+          <section className="mt-5">
+            <p className="text-xs font-black uppercase tracking-widest text-[#4a5a52]">Guests here now ({guestsHere.length})</p>
+            <ul className="mt-2 divide-y divide-[#eadfca] rounded-2xl border border-[#eadfca] bg-white">
+              {guestsHere.map((g) => (
+                <li key={g.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <span className="min-w-0 truncate font-bold">{g.name}</span>
+                  <a href={`tel:${g.phone}`} className="shrink-0 text-sm underline">{g.phone}</a>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1.5 text-xs text-[#4a5a52]">To let a guest pray aloud, tap their name in People, then “Let them speak”.</p>
+          </section>
+        ) : null}
 
         <section className="mt-5 rounded-2xl bg-[#f6f1e6] p-4">
           <p className="font-extrabold">Invite someone outside PLCC</p>

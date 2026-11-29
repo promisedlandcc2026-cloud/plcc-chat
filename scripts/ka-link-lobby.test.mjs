@@ -14,7 +14,7 @@ const ID = '3f2a1c4e-0000-4000-8000-00000000abcd';
 
 describe('lobby bridge', () => {
   it('sends only the fields each route needs', () => {
-    assert.deepEqual(Object.keys(lobbyUpstreamBody('ka-link-lobby-join', { channelId: ID, invite: 'x', name: 'Mary', phone: '+256', role: 'ADMIN' })).sort(), ['channelId', 'invite', 'name', 'phone']);
+    assert.deepEqual(Object.keys(lobbyUpstreamBody('ka-link-lobby-join', { channelId: ID, invite: 'x', name: 'Mary', phone: '+256', role: 'ADMIN' })).sort(), ['channelId', 'guestCode', 'invite', 'name', 'phone']);
     assert.deepEqual(lobbyUpstreamBody('ka-link-lobby-decide', { channelId: ID, requestId: ID, decision: 'hack' }).decision, 'deny');
     assert.equal(lobbyUpstreamBody('nope', {}), null);
   });
@@ -75,5 +75,27 @@ describe('Nov 28 evening fixes', () => {
     assert.match(page, /\/prayer-room\/plcc-logo\.png/);
     assert.match(page, /'kl-light /);
     assert.match(read('index.css'), /html\.tribes-forest \.kl-light :is\(input, textarea, select\)/);
+  });
+});
+
+describe('Guest Lobby (Nov 28 evening)', () => {
+  it('bridge passes the guest link and gathering list, nothing more', () => {
+    assert.ok(LOBBY_GUEST.has('ka-link-guest-rooms'), 'guests see gatherings without signing in');
+    assert.ok(LOBBY_MODERATOR.has('ka-link-guest-link'), 'the link itself needs a signed-in member');
+    assert.deepEqual(Object.keys(lobbyUpstreamBody('ka-link-guest-rooms', { guestCode: 'abc', role: 'x' })), ['guestCode']);
+    const rooms = lobbyDownstreamBody('ka-link-guest-rooms', { ok: true, rooms: [{ id: ID, name: 'Morning Glory', key: 'morning-glory', live: true, count: 7, secret: 'no' }] });
+    assert.deepEqual(Object.keys(rooms.rooms[0]).sort(), ['count', 'id', 'key', 'live', 'name']);
+    assert.equal(lobbyUpstreamBody('ka-link-lobby-join', { channelId: ID, guestCode: 'abc', name: 'P', phone: '1' }).guestCode, 'abc');
+  });
+  it('Guest Lobby tile in Prayer Gatherings and the public /guest page', () => {
+    const chat = read('pages/CommunityChat.tsx');
+    assert.match(chat, /data-prayer-gathering="guest-lobby"/);
+    assert.match(chat, /<GuestLobbySheet/);
+    const app = read('App.tsx');
+    assert.match(app, /path="\/guest"/);
+    const page = read('pages/GuestLobbyPage.tsx');
+    assert.match(page, /askToJoin\(roomId, '', name\.trim\(\), phone\.trim\(\), code\)/);
+    assert.match(page, /findSanctumOverflow/);
+    assert.match(page, /disabled=\{!r\.live\}/);
   });
 });

@@ -7,8 +7,9 @@ import { createHash } from 'node:crypto';
 import { buildVaultCommunityChatSubUrl, parseVaultApiOrigin } from './vaultOrigin.js';
 import { parseBearerAuthorization } from './memberIdentity.js';
 
-export const LOBBY_GUEST = new Set(['ka-link-lobby-join', 'ka-link-lobby-status', 'ka-link-lobby-leave']);
-export const LOBBY_MODERATOR = new Set(['ka-link-lobby-invite', 'ka-link-lobby-list', 'ka-link-lobby-decide']);
+export const LOBBY_GUEST = new Set(['ka-link-lobby-join', 'ka-link-lobby-status', 'ka-link-lobby-leave', 'ka-link-guest-rooms']);
+/** Signed in (members and moderators; Canaan checks who may do what). */
+export const LOBBY_MODERATOR = new Set(['ka-link-lobby-invite', 'ka-link-lobby-list', 'ka-link-lobby-decide', 'ka-link-guest-link']);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -18,7 +19,11 @@ export function lobbyUpstreamBody(resource, body) {
   const b = body && typeof body === 'object' ? body : {};
   switch (resource) {
     case 'ka-link-lobby-join':
-      return { channelId: str(b.channelId, 40), invite: str(b.invite, 80), name: str(b.name, 80), phone: str(b.phone, 30) };
+      return { channelId: str(b.channelId, 40), invite: str(b.invite, 80), guestCode: str(b.guestCode, 64), name: str(b.name, 80), phone: str(b.phone, 30) };
+    case 'ka-link-guest-rooms':
+      return { guestCode: str(b.guestCode, 64) };
+    case 'ka-link-guest-link':
+      return {};
     case 'ka-link-lobby-status':
     case 'ka-link-lobby-leave':
       return { requestId: str(b.requestId, 40), secret: str(b.secret, 64) };
@@ -54,6 +59,17 @@ export function lobbyDownstreamBody(resource, body) {
         if (typeof body.roomName === 'string') out.roomName = body.roomName.slice(0, 80);
       }
       break;
+    case 'ka-link-guest-rooms':
+      out.rooms = Array.isArray(body.rooms)
+        ? body.rooms
+            .filter((r) => r && UUID_RE.test(String(r.id || '')))
+            .slice(0, 20)
+            .map((r) => ({ id: r.id, name: str(r.name, 80), key: str(r.key, 30), live: r.live === true, count: Math.max(0, Math.min(999, Number(r.count) || 0)) }))
+        : [];
+      break;
+    case 'ka-link-guest-link':
+      if (typeof body.guestCode === 'string') out.guestCode = body.guestCode.slice(0, 64);
+      break;
     case 'ka-link-lobby-invite':
       if (typeof body.invite === 'string') out.invite = body.invite.slice(0, 80);
       if (typeof body.expiresAt === 'string') out.expiresAt = body.expiresAt.slice(0, 40);
@@ -64,6 +80,12 @@ export function lobbyDownstreamBody(resource, body) {
             .filter((w) => w && UUID_RE.test(String(w.id || '')))
             .slice(0, 100)
             .map((w) => ({ id: w.id, name: str(w.name, 60), phone: str(w.phone, 20), waitingSince: str(w.waitingSince, 40) }))
+        : [];
+      out.guests = Array.isArray(body.guests)
+        ? body.guests
+            .filter((w) => w && UUID_RE.test(String(w.id || '')))
+            .slice(0, 100)
+            .map((w) => ({ id: w.id, name: str(w.name, 60), phone: str(w.phone, 20), identity: str(w.identity, 40), waitingSince: str(w.waitingSince, 40) }))
         : [];
       if (body.needsSetup === true) out.needsSetup = true;
       break;

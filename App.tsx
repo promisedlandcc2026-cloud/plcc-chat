@@ -31,6 +31,7 @@ const ShareToChat = lazy(() => import('./pages/ShareToChat').then((m) => ({ defa
 const LivePrayer = lazy(() => import('./pages/LivePrayer').then((m) => ({ default: m.LivePrayer })));
 const BiblePage = lazy(() => import('./pages/BiblePage').then((m) => ({ default: m.BiblePage })));
 const IssuesPage = lazy(() => import('./pages/IssuesPage').then((m) => ({ default: m.IssuesPage })));
+const GuestLobbyPage = lazy(() => import('./pages/GuestLobbyPage').then((m) => ({ default: m.GuestLobbyPage })));
 const VisitPrayerRoom = lazy(() => import('./pages/VisitPrayerRoom').then((m) => ({ default: m.VisitPrayerRoom })));
 const KaLinkMusicPage = lazy(() => import('./pages/KaLinkMusicPage').then((m) => ({ default: m.KaLinkMusicPage })));
 
@@ -64,6 +65,15 @@ const AppShell: React.FC = () => (
         }
       />
       {/* Visitors outside PLCC (Nov 28 lobby): no sign-in, a moderator lets them in. */}
+      {/* Guest Lobby (Nov 28 evening): one permanent link; guests listen first, greeters let them speak. */}
+      <Route
+        path="/guest"
+        element={
+          <LazyRoute label="Opening the Guest Lobby…" sectionLabel="the Guest Lobby">
+            <GuestLobbyPage />
+          </LazyRoute>
+        }
+      />
       <Route
         path="/visit/:channelId"
         element={
