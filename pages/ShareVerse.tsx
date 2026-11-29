@@ -6,6 +6,8 @@ import {
   fetchChatChannels,
   fetchDmList,
   fetchRoomInfo,
+  fetchHuddleStatuses,
+  huddleChatRequest,
   openDirectMessage,
   searchChatDirectory,
   sendChatMessage,
@@ -14,6 +16,7 @@ import {
 import { isDmChannel, type ChatDirectoryMember, type CommunityChatChannel } from '../lib/communityChatTypes';
 import { CHAT_LEADER_ROLES } from '../lib/chatRoles';
 import { buildVerseMessage, fetchVerse, passageFromParams, type SharedVerse } from '../lib/verseShare';
+import { createHuddleChatId } from '../lib/huddleChat';
 import { VerseCard } from '../components/chat/VerseCard';
 
 type Target =
@@ -30,6 +33,7 @@ const targetKey = (t: Target) => (t.kind === 'person' ? `p:${t.partnerId}` : `${
 export const ShareVerse: React.FC = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const toCall = params.get('destination') === 'call';
   const { identity } = useAuth();
   const passage = useMemo(() => passageFromParams(params), [params]);
   const isLeader = CHAT_LEADER_ROLES.has(String(identity?.role || '').toUpperCase());
@@ -52,16 +56,30 @@ export const ShareVerse: React.FC = () => {
       .then(setVerse)
       .catch((e) => !ctrl.signal.aborted && setError(e instanceof Error ? e.message : 'Could not load that passage.'));
     fetchChatChannels()
-      .then((list) => setRooms(list.filter((r) => !isDmChannel(r) && (!r.announceOnly || isLeader))))
-      .catch(() => setRooms([]));
-    fetchDmList().then((list) => setDms(list || []));
+      .then(async (list) => {
+        const channels = list.filter((r) => !isDmChannel(r));
+        if (!toCall) return channels.filter((r) => !r.announceOnly || isLeader);
+        const batches = [];
+        for (let i = 0; i < channels.length; i += 30) {
+          batches.push(fetchHuddleStatuses(channels.slice(i, i + 30).map((r) => r.id), { signal: ctrl.signal }));
+        }
+        const status = Object.assign({}, ...await Promise.all(batches));
+        return channels.filter((r) => status[r.id]?.live);
+      })
+      .then((list) => { if (!ctrl.signal.aborted) setRooms(list); })
+      .catch(() => {
+        if (ctrl.signal.aborted) return;
+        setRooms([]);
+        if (toCall) setError('Could not load live Ka Link rooms.');
+      });
+    if (!toCall) fetchDmList().then((list) => setDms(list || []));
     return () => ctrl.abort();
-  }, [passage, isLeader]);
+  }, [passage, isLeader, toCall]);
 
   // People search starts a new personal conversation.
   useEffect(() => {
     const term = q.trim();
-    if (term.length < 2) {
+    if (toCall || term.length < 2) {
       setPeople([]);
       return;
     }
@@ -75,7 +93,7 @@ export const ShareVerse: React.FC = () => {
       window.clearTimeout(t);
       ctrl.abort();
     };
-  }, [q, identity?.id]);
+  }, [q, identity?.id, toCall]);
 
   const term = q.trim().toLowerCase();
   const shownDms = dms.filter((d) => !term || d.partnerName.toLowerCase().includes(term)).slice(0, 8);
@@ -87,7 +105,7 @@ export const ShareVerse: React.FC = () => {
     setError(null);
     setPicked(t);
     // Announcement rooms: confirm this member may post before offering Send.
-    if (t.kind === 'room' && t.announceOnly) {
+    if (!toCall && t.kind === 'room' && t.announceOnly) {
       setChecking(true);
       const info = await fetchRoomInfo(t.id).catch(() => null);
       setChecking(false);
@@ -105,7 +123,14 @@ export const ShareVerse: React.FC = () => {
     try {
       let channelId = picked.kind === 'person' ? '' : picked.id;
       if (picked.kind === 'person') channelId = (await openDirectMessage(picked.partnerId)).channel.id;
-      await sendChatMessage(channelId, buildVerseMessage(note, verse));
+      const text = buildVerseMessage(note, verse);
+      if (toCall) {
+        const status = await fetchHuddleStatuses([channelId]);
+        if (!status[channelId]?.live) throw new Error('This Ka Link call has ended. Choose another live room.');
+        await huddleChatRequest(channelId, { action: 'send', id: createHuddleChatId(), text });
+      } else {
+        await sendChatMessage(channelId, text);
+      }
       navigate(`/community/chat/${channelId}`, { replace: true, state: { channelName: picked.name } });
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Could not send that. Please try again.');
@@ -162,7 +187,7 @@ export const ShareVerse: React.FC = () => {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search people and chats"
+            placeholder={toCall ? 'Search live rooms' : 'Search people and chats'}
             className="w-full min-h-[52px] rounded-2xl border border-gray-200 bg-white pl-11 pr-4 text-base focus:outline-none focus:ring-2 focus:ring-burgundy/30"
           />
         </label>
@@ -195,14 +220,14 @@ export const ShareVerse: React.FC = () => {
                       key={r.id}
                       t={{ kind: 'room', id: r.id, name: r.name, announceOnly: Boolean(r.announceOnly) }}
                       icon={r.announceOnly ? <Megaphone size={18} className="text-gold-ink shrink-0" aria-hidden /> : <Users size={18} className="text-burgundy shrink-0" aria-hidden />}
-                      sub={r.announceOnly ? 'Announcements' : undefined}
+                      sub={toCall ? 'Live Ka Link call chat' : r.announceOnly ? 'Announcements' : undefined}
                     />
                   ))}
                 </ul>
               </div>
             ) : null}
             {!shownDms.length && !newPeople.length && !shownRooms.length ? (
-              <p className="text-sm text-gray-500 py-6 text-center">{term.length === 1 ? 'Keep typing to search people.' : 'No people or chats found.'}</p>
+              <p className="text-sm text-gray-500 py-6 text-center">{toCall ? 'No live Ka Link rooms found.' : term.length === 1 ? 'Keep typing to search people.' : 'No people or chats found.'}</p>
             ) : null}
           </div>
         )}

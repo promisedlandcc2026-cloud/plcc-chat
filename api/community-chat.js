@@ -114,6 +114,7 @@ const ALLOWED_RESOURCES = new Set([
   'huddle-daily-token',
   'huddle-can-start',
   'huddle-moderate',
+  'huddle-chat',
   'huddle-recording',
   'huddle-songs',
   'attachment-upload-url',
@@ -483,6 +484,27 @@ async function handleBridge(req, res) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    if (resource === 'huddle-chat') {
+      if (req.method !== 'POST') return json(res, 405, { ok: false, message: 'Only POST is supported.' });
+      const parsed = parseJsonBody(req);
+      if (!parsed.ok) return json(res, 400, { ok: false, message: 'Invalid call chat request.' });
+      const { action, channelId, id, text, replyTo } = parsed.body || {};
+      const upstream = await fetch(buildVaultCommunityChatSubUrl(originResult.origin, 'huddle-chat'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
+        body: JSON.stringify({ action, channelId, id, text, replyTo }),
+        signal: controller.signal,
+        redirect: 'error',
+      });
+      const body = await upstream.json().catch(() => null);
+      if (!upstream.ok || body?.ok !== true) {
+        return json(res, upstream.ok ? 502 : upstream.status, {
+          ok: false, message: body?.error || 'Call chat is temporarily unavailable.',
+        });
+      }
+      return json(res, upstream.status, { ok: true, ...(action === 'list' ? { messages: body.messages } : {}) });
+    }
+
     if (resource === 'dm-call') {
       // Private audio / video calls in a DM. Canaan checks both people, blocks and paused members.
       if (req.method !== 'POST') {
@@ -1654,6 +1676,7 @@ async function handleBridge(req, res) {
               canPost: body?.canPost !== false,
               canPin: body?.canPin === true,
               canManage: body?.canManage === true,
+              canDeleteOthers: body?.canDeleteOthers === true,
               pinned: sanitizePinned(body?.pinned),
             }
           : {}),

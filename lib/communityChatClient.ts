@@ -562,6 +562,7 @@ export type ChatRoomInfo = {
   canPost: boolean;
   canPin: boolean;
   canManage: boolean;
+  canDeleteOthers: boolean;
   pinned: ChatPinned[];
 };
 
@@ -587,6 +588,7 @@ export async function fetchRoomInfo(channelId: string): Promise<ChatRoomInfo | n
       canPost: b.canPost !== false,
       canPin: b.canPin === true,
       canManage: b.canManage === true,
+      canDeleteOthers: b.canDeleteOthers === true,
       pinned: Array.isArray(b.pinned) ? b.pinned : [],
     };
   } catch {
@@ -1080,4 +1082,27 @@ export async function decideLobbyEntry(channelId: string, requestId: string, dec
 
 export function lobbyInviteUrl(channelId: string, invite: string, origin = typeof window !== 'undefined' ? window.location.origin : ''): string {
   return `${origin}/visit/${encodeURIComponent(channelId)}?k=${encodeURIComponent(invite)}`;
+}
+
+export type SavedHuddleChatRow = {
+  id: string;
+  user_id: string;
+  sender_name: string;
+  body: string;
+  reply_to: string | null;
+  created_at: string;
+};
+
+export async function huddleChatRequest(
+  channelId: string,
+  action: { action: 'list' } | { action: 'send'; id: string; text: string; replyTo?: string } | { action: 'delete'; id: string },
+): Promise<SavedHuddleChatRow[]> {
+  const res = await authedFetch('/api/community-chat?resource=huddle-chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ channelId, ...action }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.ok) throw new Error(data?.message || 'Call chat is temporarily unavailable.');
+  return Array.isArray(data.messages) ? data.messages : [];
 }

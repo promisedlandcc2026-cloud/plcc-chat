@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpen, ChevronLeft, Loader2 } from 'lucide-react';
 import type { BibleSelection } from '../components/bible/BibleReader';
 
@@ -12,9 +12,12 @@ const BibleReader = lazy(() => import('../components/bible/BibleReader'));
  */
 export const BiblePage: React.FC = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const shareToCall = params.get('share') === 'call';
 
   const shareToChat = (s: BibleSelection) => {
     const q = new URLSearchParams({ kind: 'verse', t: s.translationId, b: s.book, c: String(s.chapter) });
+    if (shareToCall) q.set('destination', 'call');
     q.set('v', s.from === s.to ? String(s.from) : `${s.from}-${s.to}`);
     navigate(`/share?${q.toString()}`);
   };
@@ -53,7 +56,7 @@ export const BiblePage: React.FC = () => {
               </p>
             }
           >
-            <BibleReader actions={[{ label: 'Share to a chat', primary: true, onShare: shareToChat }]} />
+            <BibleReader actions={[{ label: shareToCall ? 'Share to a live Ka Link' : 'Share to a chat', primary: true, onShare: shareToChat }]} />
           </Suspense>
         </div>
       </main>

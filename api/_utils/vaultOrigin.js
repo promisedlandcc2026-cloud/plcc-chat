@@ -335,6 +335,7 @@ export function buildVaultCommunityChatHuddleStatusesUrl(origin, channelIdsCsv) 
  */
 /** Any Vault chat sub-resource from a fixed allowlist (never caller-chosen strings). */
 const CHAT_SUBS = new Set([
+  'huddle-chat',
   // Nov 28: Ka Link lobby for visitors outside PLCC.
   'ka-link-lobby-join',
   'ka-link-lobby-status',
