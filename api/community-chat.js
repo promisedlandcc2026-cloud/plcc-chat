@@ -499,7 +499,8 @@ async function handleBridge(req, res) {
       const body = await upstream.json().catch(() => null);
       if (!upstream.ok || body?.ok !== true) {
         return json(res, upstream.ok ? 502 : upstream.status, {
-          ok: false, message: body?.error || 'Call chat is temporarily unavailable.',
+          ok: false, code: body?.code === 'call_chat_setup' ? body.code : undefined,
+          message: body?.error || 'Call chat is temporarily unavailable.',
         });
       }
       return json(res, upstream.status, { ok: true, ...(action === 'list' ? { messages: body.messages } : {}) });

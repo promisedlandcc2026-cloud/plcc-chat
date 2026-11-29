@@ -1,4 +1,4 @@
-import { fetchRoomInfo, huddleChatRequest } from '../../lib/communityChatClient';
+import { fetchRoomInfo, CallChatSetupPending, huddleChatRequest } from '../../lib/communityChatClient';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LazyChunkErrorBoundary } from '../routing/LazyChunkErrorBoundary.jsx';
 import { setCallActive } from '../../lib/staleBuild';
@@ -169,6 +169,12 @@ const DailyBackupHuddle = lazy(() =>
 );
 import {
   type HuddleChatReplyRef,
+  appendHuddleChatMessage,
+  buildHuddleChatWirePayload,
+  decodeIncomingHuddleChat,
+  encodeHuddleChatPayload,
+  HUDDLE_CHAT_TOPIC,
+  hydrateHuddleChatMessage,
   createHuddleChatId,
   type HuddleChatMessage,
 } from '../../lib/huddleChat';
@@ -590,6 +596,8 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     }
   });
   const [resizing, setResizing] = useState(false);
+  const savedChatReadyRef = useRef(false);
+  const [savedChatReady, setSavedChatReady] = useState(false);
   const [chatMessages, setChatMessages] = useState<HuddleChatMessage[]>([]);
   const [chatUnread, setChatUnread] = useState(0);
   const [chatSending, setChatSending] = useState(false);
@@ -1445,6 +1453,20 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
             }
           }
 
+          if (savedChatReadyRef.current) return;
+          const msg = decodeIncomingHuddleChat({
+            bytes: payload,
+            senderIdentity: participant.identity,
+            senderName: displayName(participant),
+            localIdentity: room.localParticipant.identity,
+            localCanModerate: canModerateRef.current,
+            topic: topic ?? null,
+          });
+          if (!msg) return;
+          setChatMessages((prev) => appendHuddleChatMessage(prev, msg));
+          if (activeTabRef.current !== 'chat' && !msg.isLocal) {
+            setChatUnread((n) => n + 1);
+          }
         })
         .on(RoomEvent.TrackSubscribed, (track: RemoteTrack, pub, participant) => {
           if (roomRef.current !== room) return;
@@ -2660,7 +2682,11 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   }, [channelId, dailyCreds]);
   const [chatRefresh, setChatRefresh] = useState(0);
   const lastChatIds = useRef<Set<string> | null>(null);
-  useEffect(() => { lastChatIds.current = null; }, [channelId]);
+  useEffect(() => {
+    lastChatIds.current = null;
+    savedChatReadyRef.current = false;
+    setSavedChatReady(false);
+  }, [channelId]);
   useEffect(() => {
     if (conn !== 'connected' && !dailyCreds) return;
     let alive = true;
@@ -2669,6 +2695,8 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
       try {
         const rows = await huddleChatRequest(channelId, { action: 'list' });
         if (!alive) return;
+        savedChatReadyRef.current = true;
+        setSavedChatReady(true);
         const byId = new Map(rows.map((row) => [row.id, row]));
         const local = roomRef.current?.localParticipant.identity ?? me?.id;
         const previous = lastChatIds.current;
@@ -2706,7 +2734,22 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   const sendChat = useCallback(async (text: string, reply?: HuddleChatReplyRef | null) => {
     setChatSending(true);
     try {
-      await huddleChatRequest(channelId, { action: 'send', id: createHuddleChatId(), text, replyTo: reply?.id });
+      const id = createHuddleChatId();
+      try {
+        await huddleChatRequest(channelId, { action: 'send', id, text, replyTo: reply?.id });
+      } catch (err) {
+        const local = roomRef.current?.localParticipant;
+        if (!(err instanceof CallChatSetupPending) || !local) throw err;
+        const wire = buildHuddleChatWirePayload({ id, text, reply });
+        if (!wire) throw err;
+        await local.publishData(encodeHuddleChatPayload(wire), { reliable: true, topic: HUDDLE_CHAT_TOPIC });
+        const message = hydrateHuddleChatMessage({
+          payload: wire, senderIdentity: local.identity, senderName: displayName(local),
+          localIdentity: local.identity, localCanModerate: canModerateRef.current,
+        });
+        if (message) setChatMessages((items) => appendHuddleChatMessage(items, message));
+        return;
+      }
       setChatRefresh((value) => value + 1);
     } finally {
       setChatSending(false);
@@ -2962,8 +3005,8 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
         <DailyBackupHuddle
           creds={dailyCreds} title={title} onClose={onClose} embedded={embedded}
           minimized={minimized} onMinimizedChange={setMinimized}
-          chat={<HuddleChatPanel messages={chatMessages} onSend={sendChat} sending={chatSending}
-            onDelete={canModerate || dailyCanDeleteChat ? deleteCallChat : undefined} />}
+          chat={savedChatReady ? <HuddleChatPanel messages={chatMessages} onSend={sendChat} sending={chatSending}
+            onDelete={canModerate || dailyCanDeleteChat ? deleteCallChat : undefined} /> : undefined}
         />
       </Suspense>
     );
@@ -4003,7 +4046,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
               onLowerAll={() => void moderate('lower-all-hands')}
             />
           ) : null}
-          {activeTab === 'chat' ? <HuddleChatPanel messages={chatMessages} onSend={sendChat} onDelete={canModerate ? deleteCallChat : undefined} sending={chatSending} /> : null}
+          {activeTab === 'chat' ? <HuddleChatPanel messages={chatMessages} onSend={sendChat} onDelete={savedChatReady && canModerate ? deleteCallChat : undefined} sending={chatSending} /> : null}
           {activeTab === 'attendance' && !prayerWatch ? <HuddlePeoplePanel variant="embedded" roster={roster} title="Attendance" /> : null}
         </HuddleTabSheet>
 
@@ -4554,7 +4597,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           <HuddleChatPanel
             messages={chatMessages}
             onSend={sendChat}
-            onDelete={canModerate ? deleteCallChat : undefined}
+            onDelete={savedChatReady && canModerate ? deleteCallChat : undefined}
             sending={chatSending}
           />
         ) : null}
