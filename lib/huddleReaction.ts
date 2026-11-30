@@ -11,7 +11,7 @@ export const HUDDLE_REACTION_SCHEMA_VERSION = 1 as const;
 export const HUDDLE_REACTION_TOPIC = 'awc.huddle.reaction';
 
 export const HUDDLE_REACTION_KEYS = ['pray', 'heart', 'clap', 'praise', 'like', 'laugh', 'dance', 'fire', 'kneel', 'hug', 'celebrate'] as const;
-export type HuddleReactionKey = (typeof HUDDLE_REACTION_KEYS)[number];
+export type HuddleReactionKey = (typeof HUDDLE_REACTION_KEYS)[number] | `emoji:${string}`;
 
 export const HUDDLE_REACTION_TTL_MS = 3200;
 export const HUDDLE_REACTION_MAX_VISIBLE = 12;
@@ -40,12 +40,20 @@ export const HUDDLE_REACTION_OPTIONS: readonly HuddleReactionOption[] = [
 
 const REACTION_SET = new Set<string>(HUDDLE_REACTION_KEYS);
 
+// One emoji sequence only. Keep arbitrary text and control characters off the call overlay.
+const PICTOGRAPH = /^(?:\p{Extended_Pictographic}(?:\uFE0F)?(?:\p{Emoji_Modifier})?)(?:\u200D\p{Extended_Pictographic}(?:\uFE0F)?(?:\p{Emoji_Modifier})?)*(?:[\u{E0020}-\u{E007E}]+\u{E007F})?$/u;
+const FLAG_OR_KEYCAP = /^(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3)$/u;
+
 export function isHuddleReactionKey(value: unknown): value is HuddleReactionKey {
-  return typeof value === 'string' && REACTION_SET.has(value);
+  if (typeof value !== 'string') return false;
+  if (REACTION_SET.has(value)) return true;
+  if (!value.startsWith('emoji:') || value.length > 56) return false;
+  const emoji = value.slice(6);
+  return emoji.trim() === emoji && (PICTOGRAPH.test(emoji) || FLAG_OR_KEYCAP.test(emoji));
 }
 
 export function huddleReactionEmoji(key: HuddleReactionKey): string {
-  return HUDDLE_REACTION_OPTIONS.find((o) => o.key === key)?.emoji || '🙏';
+  return key.startsWith('emoji:') ? key.slice(6) : HUDDLE_REACTION_OPTIONS.find((o) => o.key === key)?.emoji || '🙏';
 }
 
 export function huddleReactionLabel(key: HuddleReactionKey): string {

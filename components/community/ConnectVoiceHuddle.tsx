@@ -1,3 +1,4 @@
+import { EmojiCatalogDialog } from '../chat/EmojiCatalogDialog';
 import { BackToAwcOne } from '../ui/BackToAwcOne';
 import { HuddlePersonAvatar } from '../huddle/HuddlePersonAvatar';
 import { fetchRoomInfo, CallChatSetupPending, fetchHuddleAvatars, huddleChatRequest } from '../../lib/communityChatClient';
@@ -205,7 +206,6 @@ import {
   encodeHuddleReactionPayload,
   expireHuddleReactions,
   HUDDLE_REACTION_COOLDOWN_MS,
-  HUDDLE_REACTION_OPTIONS,
   HUDDLE_REACTION_TOPIC,
   HUDDLE_REACTION_TTL_MS,
   hydrateHuddleReactionEvent,
@@ -619,6 +619,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   });
   const [resizing, setResizing] = useState(false);
   const savedChatReadyRef = useRef(false);
+  const callChatSetupPendingRef = useRef(false);
   const [savedChatReady, setSavedChatReady] = useState(false);
   const [chatMessages, setChatMessages] = useState<HuddleChatMessage[]>([]);
   const [chatUnread, setChatUnread] = useState(0);
@@ -648,7 +649,6 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   // Ephemeral emoji reactions (same wire format as PLCC Canaan — not chat, nothing is saved).
   const [reactionPickerOpen, setReactionPickerOpen] = useState(false);
   /** Where the Reactions button is, so the picker can float above the (sideways-scrolling) tools row. */
-  const [reactionAnchor, setReactionAnchor] = useState<{ left: number; bottom: number } | null>(null);
   const [activeReactions, setActiveReactions] = useState<HuddleReactionEvent[]>([]);
   const [reactionBusy, setReactionBusy] = useState(false);
   const [reactionError, setReactionError] = useState<string | null>(null);
@@ -2706,6 +2706,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   const lastChatIds = useRef<Set<string> | null>(null);
   useEffect(() => {
     lastChatIds.current = null;
+    callChatSetupPendingRef.current = false;
     savedChatReadyRef.current = false;
     setSavedChatReady(false);
   }, [channelId]);
@@ -2714,9 +2715,11 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     let alive = true;
     let timer: number | undefined;
     const load = async () => {
+      let nextPoll = 4000;
       try {
         const rows = await huddleChatRequest(channelId, { action: 'list' });
         if (!alive) return;
+        callChatSetupPendingRef.current = false;
         savedChatReadyRef.current = true;
         setSavedChatReady(true);
         const byId = new Map(rows.map((row) => [row.id, row]));
@@ -2740,10 +2743,17 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
             ...(reply ? { reply: { id: reply.id, name: reply.sender_name, text: reply.body.slice(0, 120) } } : {}),
           };
         }));
-      } catch {
+      } catch (error) {
+        if (!alive) return;
+        if (error instanceof CallChatSetupPending) {
+          callChatSetupPendingRef.current = true;
+          savedChatReadyRef.current = false;
+          setSavedChatReady(false);
+          nextPoll = 60000;
+        }
         if (alive) setChatMessages((items) => items.filter(({ sentAt }) => sentAt > Date.now() - 86400000));
       } finally {
-        if (alive) timer = window.setTimeout(load, 4000);
+        if (alive) timer = window.setTimeout(load, nextPoll);
       }
     };
     void load();
@@ -2758,6 +2768,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     try {
       const id = createHuddleChatId();
       try {
+        if (callChatSetupPendingRef.current && roomRef.current) throw new CallChatSetupPending();
         await huddleChatRequest(channelId, { action: 'send', id, text, replyTo: reply?.id });
       } catch (err) {
         const local = roomRef.current?.localParticipant;
@@ -2957,6 +2968,12 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   // Warn / Block sheet (moderators) and the warning a member must acknowledge — every layout.
   const conductOverlays = (
     <>
+      <EmojiCatalogDialog open={reactionPickerOpen} onClose={() => setReactionPickerOpen(false)}
+        onSelect={(emoji) => {
+          setReactionPickerOpen(false);
+          void sendHuddleReaction(`emoji:${emoji}`);
+        }}
+        title="Ka Link reactions" testId="huddle-reaction-picker" />
       {conductTarget ? <ConductSheet target={conductTarget} onClose={() => setConductTarget(null)} /> : null}
       {conductNotice && conductNotice.t !== 'ask-unmute' ? (
         <ConductNoticeModal kind={conductNotice.t} reason={conductNotice.reason} onClose={() => setConductNotice(null)} />
@@ -3664,55 +3681,18 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                           <div className="relative">
                             <button
                               type="button"
-                              onClick={(e) => {
-                                setReactionError(null);
-                                const r = e.currentTarget.getBoundingClientRect();
-                                const w = 208;
-                                setReactionAnchor({
-                                  left: Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8),
-                                  bottom: window.innerHeight - r.top + 8,
-                                });
-                                setReactionPickerOpen((open) => !open);
-                              }}
+                              onClick={() => { setReactionError(null); setReactionPickerOpen(true); }}
                               disabled={reactionBusy}
                               className={`pr-tool is-icon ${reactionPickerOpen ? 'is-on' : ''}`}
                               aria-label="Open Ka Link reactions"
                               aria-expanded={reactionPickerOpen}
-                              aria-haspopup="menu"
+                              aria-haspopup="dialog"
                               title="Reactions"
                               data-huddle-reaction-control="true"
                             >
                               <Smile size={18} aria-hidden />
                             </button>
-                            {reactionPickerOpen ? (
-                              <div
-                                role="menu"
-                                aria-label="Ka Link reactions"
-                                // Fixed, not absolute: on phones the tools row scrolls sideways and
-                                // clipped the picker, so the emojis never showed.
-                                className="fixed z-[460] w-[15.5rem] rounded-2xl border border-[#eadfca] bg-white p-2 shadow-xl"
-                                style={reactionAnchor ? { left: reactionAnchor.left, bottom: reactionAnchor.bottom } : { left: '50%', bottom: '8rem', transform: 'translateX(-50%)' }}
-                                data-testid="huddle-reaction-picker"
-                              >
-                                <p className="px-2 pb-1.5 text-xs font-black uppercase tracking-[0.2em] text-[#7a5a1c]">Reactions</p>
-                                <div className="grid grid-cols-4 gap-1">
-                                  {HUDDLE_REACTION_OPTIONS.map((opt) => (
-                                    <button
-                                      key={opt.key}
-                                      type="button"
-                                      role="menuitem"
-                                      disabled={reactionBusy}
-                                      onClick={() => void sendHuddleReaction(opt.key)}
-                                      className="flex min-h-[52px] items-center justify-center rounded-xl text-[#16251f] hover:bg-[#f6f1e6] disabled:opacity-40"
-                                      title={opt.label}
-                                      aria-label={opt.label}
-                                    >
-                                      <span className="text-[26px] leading-none" aria-hidden>{opt.emoji}</span>
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                            ) : null}
+
                           </div>
                         ) : null}
                         {!prayerWatch ? (
@@ -4504,56 +4484,19 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
               <div className="relative">
                 <button
                   type="button"
-                  onClick={(e) => {
-                    const r = e.currentTarget.getBoundingClientRect();
-                    setReactionAnchor({
-                      left: Math.min(Math.max(8, r.left + r.width / 2 - 104), window.innerWidth - 216),
-                      bottom: window.innerHeight - r.top + 8,
-                    });
-                    setReactionError(null);
-                    setReactionPickerOpen((open) => !open);
-                  }}
+                  onClick={() => { setReactionError(null); setReactionPickerOpen(true); }}
                   disabled={reactionBusy}
                   className={`min-h-[44px] min-w-[44px] sm:min-h-[52px] sm:min-w-[52px] rounded-2xl flex items-center justify-center disabled:opacity-60 ${
                     reactionPickerOpen ? 'bg-gold text-burgundy' : 'bg-white/10 text-white'
                   }`}
                   aria-label="Open Ka Link reactions"
                   aria-expanded={reactionPickerOpen}
-                  aria-haspopup="menu"
+                  aria-haspopup="dialog"
                   data-huddle-reaction-control="true"
                 >
                   <Smile size={22} aria-hidden />
                 </button>
-                {reactionPickerOpen ? (
-                  <div
-                    role="menu"
-                    aria-label="Ka Link reactions"
-                    className="fixed z-[460] w-[15.5rem] rounded-2xl border border-white/15 bg-[#0c110f] p-2 shadow-xl"
-                    style={reactionAnchor ? { left: reactionAnchor.left, bottom: reactionAnchor.bottom } : { left: '50%', bottom: '8rem', transform: 'translateX(-50%)' }}
-                  >
-                    <p className="px-2 pb-1.5 text-xs font-black uppercase tracking-[0.2em] text-gold">
-                      Reactions
-                    </p>
-                    <div className="grid grid-cols-4 gap-1">
-                      {HUDDLE_REACTION_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.key}
-                          type="button"
-                          role="menuitem"
-                          disabled={reactionBusy}
-                          onClick={() => void sendHuddleReaction(opt.key)}
-                          className="flex min-h-[52px] items-center justify-center rounded-xl text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-40"
-                          aria-label={opt.label}
-                          title={opt.label}
-                        >
-                          <span className="text-[26px] leading-none" aria-hidden>
-                            {opt.emoji}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
+
               </div>
             ) : null}
             {canPlayHuddleMusic ? (

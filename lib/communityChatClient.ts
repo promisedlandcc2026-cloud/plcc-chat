@@ -1105,7 +1105,7 @@ export async function huddleChatRequest(
     body: JSON.stringify({ channelId, ...action }),
   });
   const data = await res.json().catch(() => null);
-  if (res.status === 503 && data?.code === 'call_chat_setup') throw new CallChatSetupPending(data.message);
+  if (data?.code === 'call_chat_setup') throw new CallChatSetupPending(data.message);
   if (!res.ok || !data?.ok) throw new Error(data?.message || 'Call chat is temporarily unavailable.');
   return Array.isArray(data.messages) ? data.messages : [];
 }

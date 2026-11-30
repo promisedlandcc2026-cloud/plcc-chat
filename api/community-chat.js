@@ -537,6 +537,9 @@ async function handleBridge(req, res) {
         redirect: 'error',
       });
       const body = await upstream.json().catch(() => null);
+      if (action === 'list' && body?.code === 'call_chat_setup') {
+        return json(res, 200, { ok: false, code: body.code, message: body.error });
+      }
       if (!upstream.ok || body?.ok !== true) {
         return json(res, upstream.ok ? 502 : upstream.status, {
           ok: false, code: body?.code === 'call_chat_setup' ? body.code : undefined,
