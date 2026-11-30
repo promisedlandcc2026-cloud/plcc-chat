@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Download, Loader2, Mic, Play, Share2, Trash2, X } from 'lucide-react';
+import { Download, Loader2, Mic, Play, Trash2, X } from 'lucide-react';
 import {
   deleteHuddleRecording,
   getHuddleRecordingUrl,
@@ -26,64 +26,19 @@ function length(sec: number | null): string {
   return h ? `${h} h ${m} min` : m ? `${m} min` : `${s} s`;
 }
 
-function RecordingAudioActions({ url, startedAt }: { url: string; startedAt: string | null }) {
-  const [prepared, setPrepared] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+function RecordingDownload({ url, startedAt }: { url: string; startedAt: string | null }) {
   const date = startedAt?.slice(0, 10);
   const filename = date ? `ka-link-recording-${date}.mp4` : 'ka-link-recording.mp4';
   const downloadUrl = new URL(url);
   downloadUrl.searchParams.set('download', filename);
-  const canShareFiles = typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
-
-  const shareAudio = async () => {
-    setMessage(null);
-    if (prepared) {
-      try {
-        await navigator.share({ files: [prepared] });
-      } catch (error) {
-        if (!(error instanceof DOMException && error.name === 'AbortError')) {
-          setMessage('Your browser couldn’t open file sharing. Download the recording and attach it in WhatsApp.');
-        }
-      }
-      return;
-    }
-
-    setBusy(true);
-    try {
-      const response = await fetch(url, { credentials: 'omit' });
-      if (!response.ok) throw new Error('Recording download failed');
-      const file = new File([await response.blob()], filename, { type: 'video/mp4' });
-      if (!navigator.canShare({ files: [file] })) {
-        setMessage('This device can’t share this file. Download the recording and attach it in WhatsApp.');
-        return;
-      }
-      // Give the native share sheet a fresh click after the network request.
-      setPrepared(file);
-      setMessage('Audio is ready. Tap Choose app to share it.');
-    } catch {
-      setMessage('Couldn’t prepare the audio for sharing. Use Download to save a copy.');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        {canShareFiles ? (
-          <button type="button" onClick={() => void shareAudio()} disabled={busy}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-burgundy px-3 text-xs font-bold text-white disabled:opacity-60">
-            {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Share2 size={14} aria-hidden />}
-            {busy ? 'Preparing audio…' : prepared ? 'Choose app' : 'Share audio'}
-          </button>
-        ) : null}
-        <a href={downloadUrl.href} download={filename}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-black/10 px-3 text-xs font-bold text-burgundy">
-          <Download size={14} aria-hidden /> Download
-        </a>
-      </div>
-      {message ? <p role="status" className="text-xs text-gray-600">{message}</p> : null}
+      <a href={downloadUrl.href} download={filename}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-burgundy px-3 text-xs font-bold text-white">
+        <Download size={14} aria-hidden /> Download
+      </a>
+      <p className="text-xs text-gray-600">To send it on WhatsApp, attach the downloaded file as a document.</p>
     </>
   );
 }
@@ -210,7 +165,7 @@ export function HuddleRecordingsSheet({
                 {playing?.id === rec.id ? (
                   <div key={playing.url} className="mt-3 space-y-2">
                     <audio src={playing.url} controls autoPlay preload="metadata" className="w-full" />
-                    <RecordingAudioActions url={playing.url} startedAt={rec.startedAt} />
+                    <RecordingDownload url={playing.url} startedAt={rec.startedAt} />
                   </div>
                 ) : null}
               </li>
