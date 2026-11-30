@@ -32,10 +32,13 @@ export function EmojiCatalogDialog({ open, onClose, onSelect, title, tone = 'lig
         previewPosition: 'none',
         onEmojiSelect: ({ native }: { native?: string }) => { if (native) select.current(native); },
       }) as unknown as HTMLElement;
-      // Emoji Mart measures its custom element, which otherwise shrinks to the
-      // content it rendered on its previous measurement.
-      picker.style.display = 'block';
+      // Constrain Emoji Mart's shadow tree to the host so its emoji list can
+      // scroll independently. Category buttons scroll that list.
+      picker.style.display = 'grid';
+      picker.style.gridTemplate = 'minmax(0, 1fr) / minmax(0, 1fr)';
       picker.style.width = '100%';
+      picker.style.height = 'min(435px, calc(85dvh - 54px))';
+      picker.style.minHeight = '0';
       container.appendChild(picker);
       setStatus('ready');
     }).catch(() => { if (active) setStatus('error'); });
