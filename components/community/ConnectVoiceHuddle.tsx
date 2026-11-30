@@ -423,7 +423,7 @@ function ScreenShareStage({ participant, sharer }: { participant: Participant; s
   return (
     <section
       aria-label={label}
-      className="max-w-5xl mx-auto rounded-2xl overflow-hidden border border-gold/40 bg-black"
+      className="mx-auto w-full min-w-0 max-w-5xl shrink-0 overflow-hidden rounded-2xl border border-gold/40 bg-black"
       data-testid="huddle-screen-share"
     >
       <div className="flex items-center justify-between gap-3 px-3 py-2 bg-[#0c110f]">
@@ -439,7 +439,7 @@ function ScreenShareStage({ participant, sharer }: { participant: Participant; s
             if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
             else void el.requestFullscreen?.().catch(() => undefined);
           }}
-          className="min-h-[36px] min-w-[36px] rounded-xl bg-white/10 flex items-center justify-center text-white"
+          className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl bg-white/10 flex items-center justify-center text-white"
           aria-label="Full screen"
         >
           <Maximize2 size={16} aria-hidden />
@@ -3065,6 +3065,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     const speakingNow = tiles.filter((t) => t.speaking && t.micOn).map((t) => (t.isLocal ? 'You' : t.name));
     const anyVideo = tiles.some((t) => t.camOn);
     const connected = conn === 'connected';
+    const screenShareParticipant = connected && sharer ? participantFor(sharer.identity) : null;
     const orbState: 'speaking' | 'open' | 'muted' =
       connected && micEnabled && localTile?.speaking ? 'speaking' : micEnabled ? 'open' : 'muted';
     const peopleCount = inCount || tiles.length;
@@ -3459,10 +3460,6 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                   <button type="button" onClick={() => setDataSaver(false)}>Show video</button>
                 </div>
               ) : null}
-              {connected && sharer && participantFor(sharer.identity) ? (
-                <ScreenShareStage participant={participantFor(sharer.identity)!} sharer={sharer} />
-              ) : null}
-
               {conn === 'connecting' || conn === 'reconnecting' ? (
                 <div className="pr-stage">
                   <Loader2 className="animate-spin" size={30} aria-hidden />
@@ -3516,64 +3513,70 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                 </div>
               ) : (
                 <>
-                  <div className="pr-stage">
+                  <div className={`pr-stage ${screenShareParticipant ? 'is-sharing' : ''}`}>
                     {connected && raisedNames.length > 0 && !prayerWatch ? (
                       <button type="button" onClick={() => setActiveTab('hands')} className="pr-hands-strip" data-testid="hands-raised-strip">
                         <Hand size={14} aria-hidden />
                         <span className="truncate">Hands raised: {raisedNames.join(', ')}</span>
                       </button>
                     ) : null}
-                    {connected && anyVideo ? (
-                      <ul className="pr-videos">
-                        {tiles
-                          .filter((t) => t.camOn)
-                          .map((tile) => {
-                            const participant = participantFor(tile.identity);
-                            return (
-                              <li key={tile.identity} className={`pr-video ${tile.speaking ? 'is-speaking' : ''}`}>
-                                {participant ? <ParticipantVideo participant={participant} isLocal={tile.isLocal} camOn={tile.camOn} /> : null}
-                                <p className="absolute inset-x-0 bottom-0 z-10 truncate bg-gradient-to-t from-black/80 to-transparent p-2 text-xs font-bold text-white">
-                                  {tile.name}
-                                  {tile.isLocal ? ' (you)' : ''}
-                                </p>
-                              </li>
-                            );
-                          })}
-                      </ul>
+                    {sharer && screenShareParticipant ? (
+                      <ScreenShareStage participant={screenShareParticipant} sharer={sharer} />
                     ) : (
-                      <div className="pr-orb-row">
-                        <span className={`pr-wave is-left ${speakingNow.length ? 'is-active' : ''}`} aria-hidden>
-                          {Array.from({ length: 9 }).map((_, n) => <i key={n} style={{ animationDelay: `${n * 0.11}s` }} />)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => (listenOnly || micBusy ? undefined : void toggleMic())}
-                          className={`pr-orb ${orbState === 'open' ? 'is-open' : ''} ${orbState === 'speaking' ? 'is-open is-speaking' : ''} ${listenOnly ? 'is-locked' : ''}`}
-                          aria-label={listenOnly ? 'Listening only' : micEnabled ? 'Mute microphone' : 'Unmute microphone'}
-                          aria-pressed={micEnabled}
-                        >
-                          {micEnabled ? <Mic aria-hidden /> : <MicOff aria-hidden />}
-                        </button>
-                        <span className={`pr-wave ${speakingNow.length ? 'is-active' : ''}`} aria-hidden>
-                          {Array.from({ length: 9 }).map((_, n) => <i key={n} style={{ animationDelay: `${n * 0.11}s` }} />)}
-                        </span>
-                      </div>
+                      <>
+                        {connected && anyVideo ? (
+                          <ul className="pr-videos">
+                            {tiles
+                              .filter((t) => t.camOn)
+                              .map((tile) => {
+                                const participant = participantFor(tile.identity);
+                                return (
+                                  <li key={tile.identity} className={`pr-video ${tile.speaking ? 'is-speaking' : ''}`}>
+                                    {participant ? <ParticipantVideo participant={participant} isLocal={tile.isLocal} camOn={tile.camOn} /> : null}
+                                    <p className="absolute inset-x-0 bottom-0 z-10 truncate bg-gradient-to-t from-black/80 to-transparent p-2 text-xs font-bold text-white">
+                                      {tile.name}
+                                      {tile.isLocal ? ' (you)' : ''}
+                                    </p>
+                                  </li>
+                                );
+                              })}
+                          </ul>
+                        ) : (
+                          <div className="pr-orb-row">
+                            <span className={`pr-wave is-left ${speakingNow.length ? 'is-active' : ''}`} aria-hidden>
+                              {Array.from({ length: 9 }).map((_, n) => <i key={n} style={{ animationDelay: `${n * 0.11}s` }} />)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => (listenOnly || micBusy ? undefined : void toggleMic())}
+                              className={`pr-orb ${orbState === 'open' ? 'is-open' : ''} ${orbState === 'speaking' ? 'is-open is-speaking' : ''} ${listenOnly ? 'is-locked' : ''}`}
+                              aria-label={listenOnly ? 'Listening only' : micEnabled ? 'Mute microphone' : 'Unmute microphone'}
+                              aria-pressed={micEnabled}
+                            >
+                              {micEnabled ? <Mic aria-hidden /> : <MicOff aria-hidden />}
+                            </button>
+                            <span className={`pr-wave ${speakingNow.length ? 'is-active' : ''}`} aria-hidden>
+                              {Array.from({ length: 9 }).map((_, n) => <i key={n} style={{ animationDelay: `${n * 0.11}s` }} />)}
+                            </span>
+                          </div>
+                        )}
+                        <p className={`pr-status ${micEnabled && !listenOnly ? 'is-open' : ''}`}>
+                          {micEnabled && !listenOnly ? <Mic size={18} aria-hidden /> : listenOnly ? <Volume2 size={18} aria-hidden /> : <MicOff size={18} aria-hidden />}
+                          {statusText}
+                        </p>
+                        <p className="pr-hint">
+                          {connected
+                            ? speakingNow.length
+                              ? <>Now praying: <strong>{speakingNow.slice(0, 3).join(', ')}</strong></>
+                              : audioOnly || prayerWatch
+                                ? 'Audio Only • Raise your hand to pray aloud'
+                                : 'Audio first • Raise your hand to pray aloud'
+                            : mode === 'start'
+                              ? 'Start a Live Ka Link for this room. Everyone in it can join from their phone or computer.'
+                              : `Leaving does not end the prayer for others${canModerate ? ' unless you end it for everyone' : ''}.`}
+                        </p>
+                      </>
                     )}
-                    <p className={`pr-status ${micEnabled && !listenOnly ? 'is-open' : ''}`}>
-                      {micEnabled && !listenOnly ? <Mic size={18} aria-hidden /> : listenOnly ? <Volume2 size={18} aria-hidden /> : <MicOff size={18} aria-hidden />}
-                      {statusText}
-                    </p>
-                    <p className="pr-hint">
-                      {connected
-                        ? speakingNow.length
-                          ? <>Now praying: <strong>{speakingNow.slice(0, 3).join(', ')}</strong></>
-                          : audioOnly || prayerWatch
-                            ? 'Audio Only • Raise your hand to pray aloud'
-                            : 'Audio first • Raise your hand to pray aloud'
-                        : mode === 'start'
-                          ? 'Start a Live Ka Link for this room. Everyone in it can join from their phone or computer.'
-                          : `Leaving does not end the prayer for others${canModerate ? ' unless you end it for everyone' : ''}.`}
-                    </p>
                   </div>
 
                   {conn === 'prejoin' || conn === 'error' ? (
