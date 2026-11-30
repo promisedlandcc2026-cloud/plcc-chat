@@ -1,3 +1,4 @@
+import { BackToAwcOne } from '../ui/BackToAwcOne';
 /**
  * Live Huddle on the backup line (Daily), used when LiveKit is out of minutes.
  * Mirrors PLCC Canaan's in-page Daily huddle: audio first, who's here, mute,
@@ -233,6 +234,7 @@ export const DailyBackupHuddle: React.FC<Props> = ({ creds, title, onClose, embe
           <span className="pr-mini-title">{title}</span>
           <span className="pr-mini-sub">Return to Ka Link</span>
         </button>
+        <BackToAwcOne compact className="md:!hidden" />
       </div>
     );
   }

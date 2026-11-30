@@ -1,3 +1,4 @@
+import { BackToAwcOne } from '../ui/BackToAwcOne';
 import { HuddlePersonAvatar } from '../huddle/HuddlePersonAvatar';
 import { fetchRoomInfo, CallChatSetupPending, fetchHuddleAvatars, huddleChatRequest } from '../../lib/communityChatClient';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -3222,9 +3223,10 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
               <Hand size={18} aria-hidden />
             </button>
           ) : null}
-          <button type="button" onClick={() => setMinimized(false)} className="pr-mini-btn" aria-label="Open the prayer room">
+          <button type="button" onClick={() => setMinimized(false)} className="pr-mini-btn !hidden md:!flex" aria-label="Open the prayer room">
             <Maximize2 size={18} aria-hidden />
           </button>
+          <BackToAwcOne compact className="md:!hidden" />
           <button type="button" onClick={() => void leave()} className="pr-mini-btn is-leave" aria-label="Leave Ka Link">
             <LogOut size={18} aria-hidden />
           </button>
@@ -3287,7 +3289,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                   <span className="pr-desktop-only">Minimize</span>
                 </button>
               ) : null}
-              <button type="button" onClick={() => void leave()} className="pr-icon-btn is-solid" aria-label="Close Ka Link">
+              <button type="button" onClick={() => void leave()} className={`pr-icon-btn is-solid ${connected || conn === 'reconnecting' ? '!hidden md:!flex' : ''}`} aria-label="Leave Ka Link">
                 <X size={20} aria-hidden />
               </button>
             </div>
