@@ -1121,3 +1121,10 @@ export async function fetchHuddleAvatars(channelId: string, signal: AbortSignal)
   const data = await res.json();
   return Object.fromEntries((data.avatars ?? []).map(({ identity, url }: { identity: string; url: string }) => [identity, url]));
 }
+
+export async function fetchCanaanWorkspaceToken(signal: AbortSignal): Promise<string | null> {
+  const response = await authedFetch('/api/community-chat?resource=canaan-workspace', { method: 'POST', signal });
+  if (!response.ok) return null;
+  const { tokenHash } = await response.json();
+  return typeof tokenHash === 'string' ? tokenHash : null;
+}

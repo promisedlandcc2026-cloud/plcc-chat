@@ -116,6 +116,7 @@ const ALLOWED_RESOURCES = new Set([
   'huddle-moderate',
   'huddle-chat',
   'huddle-avatars',
+  'canaan-workspace',
   'huddle-recording',
   'huddle-songs',
   'attachment-upload-url',
@@ -485,6 +486,21 @@ async function handleBridge(req, res) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    if (resource === 'canaan-workspace') {
+      if (req.method !== 'POST') return json(res, 405, { ok: false });
+      const upstream = await fetch(`${originResult.origin}/api/vault?resource=sso`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
+        body: JSON.stringify({ target: 'vault' }),
+        signal: controller.signal,
+        redirect: 'error',
+      });
+      if (!upstream.ok) return mapUpstreamError(res, upstream.status);
+      const body = await upstream.json().catch(() => null);
+      const tokenHash = typeof body?.tokenHash === 'string' && body.tokenHash.length <= 512 ? body.tokenHash : null;
+      return json(res, 200, { ok: true, tokenHash });
+    }
+
     if (resource === 'huddle-avatars') {
       if (req.method !== 'POST') return json(res, 405, { ok: false });
       const parsed = parseJsonBody(req);

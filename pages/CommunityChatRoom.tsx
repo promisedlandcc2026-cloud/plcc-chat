@@ -1,3 +1,4 @@
+import { ComposerEmojiPicker } from '../components/chat/ComposerEmojiPicker';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ConductSheet } from '../components/conduct/ConductSheet';
 import { isConductTargetId, type ConductTarget } from '../lib/memberConduct';
@@ -1481,6 +1482,12 @@ export const CommunityChatRoomPage: React.FC = () => {
           maxLength={4000}
           disabled={sending}
         />
+        <ComposerEmojiPicker inputRef={draftRef} value={draft} maxLength={4000} disabled={sending || voice.sending}
+          onChange={(next) => {
+            setDraft(next);
+            setMentionQuery(null);
+            if (next.trim()) live.notifyTyping();
+          }} />
         {!draft.trim() && !sending && voice.supported ? (
           <MicButton onClick={() => void voice.start()} busy={voice.sending} />
         ) : null}
