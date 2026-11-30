@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Download, Loader2, Mic, Play, Trash2, X } from 'lucide-react';
+import { Download, Loader2, Mic, Play, Share2, Trash2, X } from 'lucide-react';
 import {
   deleteHuddleRecording,
   getHuddleRecordingUrl,
@@ -24,6 +24,67 @@ function length(sec: number | null): string {
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
   return h ? `${h} h ${m} min` : m ? `${m} min` : `${s} s`;
+}
+
+function RecordingAudioActions({ url, startedAt }: { url: string; startedAt: string | null }) {
+  const [prepared, setPrepared] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const date = startedAt?.slice(0, 10);
+  const filename = date ? `ka-link-recording-${date}.m4a` : 'ka-link-recording.m4a';
+  const downloadUrl = new URL(url);
+  downloadUrl.searchParams.set('download', filename);
+  const canShareFiles = typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
+
+  const shareAudio = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      let file = prepared;
+      if (!file) {
+        const response = await fetch(url, { credentials: 'omit' });
+        if (!response.ok) throw new Error('Recording download failed');
+        file = new File([await response.blob()], filename, { type: 'audio/mp4' });
+      }
+      const data = { files: [file] };
+      if (!navigator.canShare(data)) {
+        setMessage('This device can’t share this audio file. Download it to send it yourself.');
+        return;
+      }
+      setPrepared(file);
+      // A slow download can outlast the tap required to open the native share menu.
+      if (navigator.userActivation?.isActive === false) {
+        setMessage('Audio is ready. Tap Share audio to choose an app.');
+        return;
+      }
+      await navigator.share(data);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+        setMessage('Couldn’t share the audio. Try again or use Download.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        {canShareFiles ? (
+          <button type="button" onClick={() => void shareAudio()} disabled={busy}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-burgundy px-3 text-xs font-bold text-white disabled:opacity-60">
+            {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Share2 size={14} aria-hidden />}
+            {busy ? 'Preparing audio…' : 'Share audio'}
+          </button>
+        ) : null}
+        <a href={downloadUrl.href} download={filename}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-black/10 px-3 text-xs font-bold text-burgundy">
+          <Download size={14} aria-hidden /> Download
+        </a>
+      </div>
+      {message ? <p role="status" className="text-xs text-gray-600">{message}</p> : null}
+    </>
+  );
 }
 
 export function HuddleRecordingsSheet({
@@ -146,11 +207,9 @@ export function HuddleRecordingsSheet({
                   ) : null}
                 </div>
                 {playing?.id === rec.id ? (
-                  <div className="mt-3 space-y-2">
+                  <div key={playing.url} className="mt-3 space-y-2">
                     <audio src={playing.url} controls autoPlay preload="metadata" className="w-full" />
-                    <a href={playing.url} download className="inline-flex items-center gap-1 text-xs font-bold text-burgundy min-h-[32px]">
-                      <Download size={13} aria-hidden /> Download
-                    </a>
+                    <RecordingAudioActions url={playing.url} startedAt={rec.startedAt} />
                   </div>
                 ) : null}
               </li>
