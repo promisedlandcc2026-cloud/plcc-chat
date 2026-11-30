@@ -121,7 +121,7 @@ export const CommunityChatRoomPage: React.FC = () => {
   const openedInvite = useRef<string | null>(null);
   const [huddleCount, setHuddleCount] = useState(0);
   /** The call itself lives in the app-level Ka Link provider so Back/navigation never hangs up. */
-  const { active: activeKaLink, openKaLink } = useActiveKaLink();
+  const { active: activeKaLink, minimized: kaLinkMinimized, openKaLink } = useActiveKaLink();
   const huddleOpen = activeKaLink?.channelId === channelId;
   /** #14: this room's past Ka Link recordings (chip shows only when there are some). */
   const [recordingCount, setRecordingCount] = useState(0);
@@ -938,6 +938,24 @@ export const CommunityChatRoomPage: React.FC = () => {
     setHuddleIntent(null);
   }, [location.key, location.search, validChannel, isDm, memberAccessState, liveHuddleChannel, channelId, huddleOpen, activeKaLink, openKaLink, roomTitle, isPrayerWatchRoom]);
 
+  const returningToCall = new URLSearchParams(location.search).get('returnToCall') === '1';
+  const restoreOnReturn = useRef(false);
+  useEffect(() => {
+    if (returningToCall && huddleOpen) {
+      restoreOnReturn.current = kaLinkMinimized;
+      const query = new URLSearchParams(location.search);
+      query.delete('returnToCall');
+      query.delete('huddle');
+      const search = query.toString();
+      navigate({ pathname: location.pathname, search: search ? `?${search}` : '', hash: location.hash }, { replace: true, state: location.state });
+      return;
+    }
+    if (restoreOnReturn.current) {
+      restoreOnReturn.current = false;
+      if (huddleOpen && activeKaLink) openKaLink(activeKaLink);
+    }
+  }, [returningToCall, huddleOpen, kaLinkMinimized, activeKaLink, openKaLink, location, navigate]);
+
   if (!validChannel) {
     return (
       <main className="ka-link-chat-surface flex-1 bg-white px-5 pt-10 pb-28">
@@ -1200,7 +1218,7 @@ export const CommunityChatRoomPage: React.FC = () => {
         <div className="mb-4 rounded-2xl bg-wine p-4 text-cream shadow-lg">
           <p className="text-sm font-semibold text-cream/85">
             {huddleLive || huddleIntent === 'join'
-              ? 'A Live Ka Link is running in this channel.'
+              ? returningToCall ? 'Return to the Ka Link call in this room.' : 'A Live Ka Link is running in this channel.'
               : 'Start a Live Ka Link here. Others in this channel can join from Home.'}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1210,7 +1228,7 @@ export const CommunityChatRoomPage: React.FC = () => {
               className="min-h-[48px] rounded-xl bg-leaf text-wine text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <Radio size={16} aria-hidden />
-              {huddleLive || huddleIntent === 'join' ? 'Join Ka Link' : 'Start Ka Link'}
+              {huddleLive || huddleIntent === 'join' ? returningToCall ? 'Rejoin Ka Link' : 'Join Ka Link' : 'Start Ka Link'}
             </button>
             <button
               type="button"

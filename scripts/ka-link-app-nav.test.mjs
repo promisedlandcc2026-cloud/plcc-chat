@@ -35,9 +35,13 @@ describe('Ka Link navigation bar', () => {
     assert.match(nav, /!callCoversScreen &&/);
   });
 
-  it('never hangs up a call when switching apps (opens a new tab during a call)', () => {
+  it('opens PLCC apps separately during a call and offers the launcher from the minimized bar', () => {
     const nav = read('components/ui/AppNav.tsx');
-    assert.match(nav, /if \(isCallActive\(\)\) \{\s*e\.preventDefault\(\);\s*window\.open\(a\.href, '_blank', 'noopener'\);/);
+    assert.ok(nav.includes("target={kaLink || isCallActive() ? '_blank' : undefined}"));
+    assert.ok(nav.includes('href={canaanCallUrl(a.href, kaLink?.channelId)}'));
+    assert.ok(nav.includes('rel="noopener noreferrer"'));
+    assert.ok(read('components/community/ConnectVoiceHuddle.tsx').includes('<BackToAwcOne compact'));
+    assert.ok(read('pages/CommunityChatRoom.tsx').includes('Rejoin Ka Link'));
   });
 
   it('the prayer room Bible scrolls inside its panel and respects the phone safe area', () => {

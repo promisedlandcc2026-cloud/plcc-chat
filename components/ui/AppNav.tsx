@@ -11,7 +11,7 @@ import { BookOpen, ExternalLink, LayoutGrid, MessageCircle, MessagesSquare, Radi
 import { useAuth } from '../../context/AuthContext';
 import { useActiveKaLink } from '../../context/ActiveKaLinkContext';
 import { useDmCall } from '../../context/DmCallContext';
-import { AWC_ONE_URL, CONNECT_URL, VAULT_URL } from '../../lib/appLinks';
+import { AWC_ONE_URL, CONNECT_URL, VAULT_URL, canaanCallUrl } from '../../lib/appLinks';
 import { appNavActive, appNavVisible, type AppNavKey } from '../../lib/appNav';
 import { isCallActive } from '../../lib/staleBuild';
 
@@ -124,18 +124,17 @@ export const AppNav: React.FC<{ desktopChat?: boolean }> = ({ desktopChat }) => 
                     <X size={20} />
                   </button>
                 </div>
-                <p className="px-5 pb-3 text-sm text-gray-500">Same sign-in everywhere. During a call they open in a new tab, so your call keeps going.</p>
+                <p className="px-5 pb-3 text-sm text-gray-500">Same sign-in everywhere. During a call, PLCC apps open separately so you can return to Ka Link.</p>
                 <ul>
                   {APPS.map((a) => (
                     <li key={a.label}>
                       <a
-                        href={a.href}
-                        onClick={(e) => {
-                          // Leaving this page would hang up a call: open the other app beside it instead.
-                          if (isCallActive()) {
-                            e.preventDefault();
-                            window.open(a.href, '_blank', 'noopener');
-                          }
+                        href={canaanCallUrl(a.href, kaLink?.channelId)}
+                        target={kaLink || isCallActive() ? '_blank' : undefined}
+                        rel="noopener noreferrer"
+                        onClick={(event) => {
+                          if (isCallActive()) event.currentTarget.target = '_blank';
+                          setAppsOpen(false);
                         }}
                         className="flex items-center justify-between gap-3 px-5 min-h-[64px] border-t border-gray-100 active:bg-gray-50">
                         <span>
