@@ -6,12 +6,18 @@ import { AWC_ONE_URL, canaanCallUrl } from '../../lib/appLinks';
 
 /** "‹ PLCC ONE" — back to the launcher with every PLCC app. */
 export const BackToAwcOne: React.FC<{ className?: string; compact?: boolean }> = ({ className = '', compact = false }) => {
-  const { active } = useActiveKaLink();
+  const { active, openCanaanWorkspace } = useActiveKaLink();
   return (
     <a
       href={canaanCallUrl(AWC_ONE_URL, active?.channelId)}
       target={active ? '_blank' : undefined}
       onClick={(event) => {
+        if (openCanaanWorkspace && window.matchMedia('(max-width: 767px)').matches &&
+            !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+          event.preventDefault();
+          openCanaanWorkspace();
+          return;
+        }
         event.currentTarget.target = active || isCallActive() ? '_blank' : '_self';
       }}
       rel="noopener noreferrer"

@@ -42,7 +42,7 @@ export const AppNav: React.FC<{ desktopChat?: boolean }> = ({ desktopChat }) => 
   }, []);
 
   // A full-screen call (prayer room or private call) owns the screen; the bar comes back when minimized.
-  const { active: kaLink, minimized: kaLinkMinimized } = useActiveKaLink();
+  const { active: kaLink, minimized: kaLinkMinimized, openCanaanWorkspace } = useActiveKaLink();
   const dm = useDmCall();
   const callCoversScreen = (Boolean(kaLink) && !kaLinkMinimized) || Boolean(dm && dm.call.phase !== 'idle' && !dm.call.minimized);
   const visible =
@@ -133,7 +133,12 @@ export const AppNav: React.FC<{ desktopChat?: boolean }> = ({ desktopChat }) => 
                         target={kaLink || isCallActive() ? '_blank' : undefined}
                         rel="noopener noreferrer"
                         onClick={(event) => {
-                          if (isCallActive()) event.currentTarget.target = '_blank';
+                          if (openCanaanWorkspace && (a.href === VAULT_URL || a.href === AWC_ONE_URL)
+                              && window.matchMedia('(max-width: 767px)').matches
+                              && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                            event.preventDefault();
+                            openCanaanWorkspace();
+                          } else if (isCallActive()) event.currentTarget.target = '_blank';
                           setAppsOpen(false);
                         }}
                         className="flex items-center justify-between gap-3 px-5 min-h-[64px] border-t border-gray-100 active:bg-gray-50">

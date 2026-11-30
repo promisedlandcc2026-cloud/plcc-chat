@@ -1,3 +1,4 @@
+import { ComposerEmojiPicker } from '../chat/ComposerEmojiPicker';
 import React, { useEffect, useRef, useState } from 'react';
 import { CornerUpLeft, Loader2, Send, X } from 'lucide-react';
 import {
@@ -172,8 +173,10 @@ export const HuddleChatPanel: React.FC<Props> = ({
             if (e.key === 'Escape' && replyTo) setReplyTo(null);
           }}
           placeholder={replyTo ? 'Write your reply…' : 'Message the Ka Link…'}
-          className="flex-1 min-h-[44px] max-h-24 resize-none rounded-xl bg-white/10 border border-white/10 px-3 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:ring-2 focus:ring-gold/40"
+          className="min-w-0 flex-1 min-h-[44px] max-h-24 resize-none rounded-xl bg-white/10 border border-white/10 px-3 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:ring-2 focus:ring-gold/40"
         />
+        <ComposerEmojiPicker inputRef={inputRef} value={draft} onChange={setDraft}
+          maxLength={HUDDLE_CHAT_MAX_LENGTH} disabled={busy} tone="dark" />
         <button
           type="submit"
           disabled={busy || !draft.trim()}

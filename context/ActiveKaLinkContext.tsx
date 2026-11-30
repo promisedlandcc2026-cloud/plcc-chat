@@ -1,3 +1,4 @@
+import { CanaanCallWorkspace } from '../components/huddle/CanaanCallWorkspace';
 import { AppCrashBoundary } from '../components/routing/AppCrashBoundary.jsx';
 import React, { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -33,6 +34,7 @@ export type ActiveKaLink = {
 type ActiveKaLinkContextValue = {
   active: ActiveKaLink | null;
   minimized: boolean;
+  openCanaanWorkspace?: () => void;
   openKaLink: (opts: { channelId: string; channelName?: string; audioOnly?: boolean; mode: 'join' | 'start' }) => void;
 };
 
@@ -68,6 +70,7 @@ export const ActiveKaLinkProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const [active, setActive] = useState<ActiveKaLink | null>(null);
   const [minimized, setMinimizedState] = useState(false);
+  const [workspaceCallKey, setWorkspaceCallKey] = useState<number | null>(null);
   /** A call the phone dropped when it reloaded the app (e.g. after a phone call). */
   const [rejoinOffer, setRejoinOffer] = useState<KaLinkSession | null>(() =>
     typeof window === 'undefined' ? null : readStoredSession()
@@ -145,13 +148,20 @@ export const ActiveKaLinkProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [active, isAuthenticated]);
 
   const value = useMemo<ActiveKaLinkContextValue>(
-    () => ({ active, minimized, openKaLink }),
+    () => ({
+      active, minimized, openKaLink,
+      ...(active ? { openCanaanWorkspace: () => setWorkspaceCallKey(active.key) } : {}),
+    }),
     [active, minimized, openKaLink]
   );
 
   return (
     <ActiveKaLinkContext.Provider value={value}>
       {children}
+      {active && isAuthenticated && workspaceCallKey === active.key ? (
+        <CanaanCallWorkspace visible={minimized} onClose={() => setWorkspaceCallKey(null)}
+          onExpandCall={() => setMinimized(false)} />
+      ) : null}
       {active && isAuthenticated ? (
         <AppCrashBoundary key={`crash-${active.key}`} area="call" identifier={userLabel} onCloseCall={closeKaLink}>
         <Suspense fallback={null}>
