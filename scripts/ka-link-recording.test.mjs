@@ -38,7 +38,8 @@ describe('recording bridge', () => {
       { id: 'bad', status: 'ready' },
       { id: REC, status: 'failed' },
     ]);
-    assert.equal(out.length, 1);
+    assert.equal(out.length, 2);
+    assert.equal(out[1].status, 'failed');
     assert.equal(out[0].durationSeconds, 3600);
   });
 });
@@ -54,6 +55,8 @@ describe('recording UI', () => {
   });
   it('past recordings from the call and the chat room', () => {
     assert.match(huddle, /<HuddleRecordingsSheet/);
-    assert.match(read('pages/CommunityChatRoom.tsx'), /room-recordings-chip/);
+    const room = read('pages/CommunityChatRoom.tsx');
+    assert.match(room, /validChannel && !isDm \? \([\s\S]*?data-testid="room-recordings-chip"/);
+    assert.doesNotMatch(room, /recordingCount|listHuddleRecordings/);
   });
 });

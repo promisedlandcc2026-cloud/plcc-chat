@@ -1353,7 +1353,7 @@ export function sanitizeRecordingList(raw) {
   const iso = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null);
   return raw.slice(0, 50).flatMap((r) => {
     if (!r || typeof r !== 'object' || !UUID_RE.test(String(r.id || ''))) return [];
-    const status = ['recording', 'processing', 'ready'].includes(r.status) ? r.status : null;
+    const status = ['recording', 'processing', 'ready', 'failed'].includes(r.status) ? r.status : null;
     if (!status) return [];
     return [{
       id: String(r.id),

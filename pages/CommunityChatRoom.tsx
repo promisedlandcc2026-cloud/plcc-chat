@@ -48,7 +48,7 @@ import { useActiveKaLink } from '../context/ActiveKaLinkContext';
 import { useDmCall } from '../context/DmCallContext';
 import { wantsAnswerFromUrl } from '../lib/dmCall';
 import { HuddleRecordingsSheet } from '../components/huddle/HuddleRecordingsSheet';
-import { fetchDmList, listHuddleRecordings, setDmBlocked } from '../lib/communityChatClient';
+import { fetchDmList, setDmBlocked } from '../lib/communityChatClient';
 import { DmBlockSheet, DmReportSheet } from '../components/chat/DmSafetySheets';
 import { Button } from '../components/ui/Button';
 import { parseHuddleIntent } from '../lib/liveHuddles';
@@ -124,8 +124,6 @@ export const CommunityChatRoomPage: React.FC = () => {
   /** The call itself lives in the app-level Ka Link provider so Back/navigation never hangs up. */
   const { active: activeKaLink, minimized: kaLinkMinimized, openKaLink } = useActiveKaLink();
   const huddleOpen = activeKaLink?.channelId === channelId;
-  /** #14: this room's past Ka Link recordings (chip shows only when there are some). */
-  const [recordingCount, setRecordingCount] = useState(0);
   const [recordingsOpen, setRecordingsOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const validChannel = UUID_RE.test(channelId);
@@ -902,19 +900,6 @@ export const CommunityChatRoomPage: React.FC = () => {
 
   const currentPin = pins.length ? pins[Math.min(pinIndex, pins.length - 1)] : null;
 
-  useEffect(() => {
-    if (isDm || !validChannel) return;
-    let cancelled = false;
-    listHuddleRecordings(channelId)
-      .then((r) => {
-        if (!cancelled) setRecordingCount(r.recordings.length);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [channelId, isDm, validChannel, huddleOpen]);
-
   // Call ended (left, or ended for everyone): refresh this room's LIVE status.
   const wasHuddleOpenRef = useRef(huddleOpen);
   useEffect(() => {
@@ -1269,7 +1254,7 @@ export const CommunityChatRoomPage: React.FC = () => {
         </div>
       ) : null}
 
-      {recordingCount > 0 && !isDm ? (
+      {validChannel && !isDm ? (
         <div className="mb-3 -mt-1">
           <button
             type="button"
@@ -1278,7 +1263,7 @@ export const CommunityChatRoomPage: React.FC = () => {
             data-testid="room-recordings-chip"
           >
             <span className="w-2 h-2 rounded-full bg-burgundy" aria-hidden />
-            Recordings ({recordingCount})
+            Recordings
           </button>
         </div>
       ) : null}
