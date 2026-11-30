@@ -3935,6 +3935,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                     <ul className="pr-people">
                       {peopleList.map((tile) => (
                         <li key={tile.identity} className="pr-person">
+                          <HuddlePersonAvatar url={avatars[tile.identity]} name={tile.name} initials={initials(tile.name)} speaking={tile.speaking && tile.micOn} />
                           {canModerate && !tile.isLocal ? (
                             <button
                               type="button"
@@ -3945,12 +3946,10 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                               }}
                               aria-label={`Moderator options for ${tile.name}`}
                             >
-                              <HuddlePersonAvatar url={avatars[tile.identity]} initials={initials(tile.name)} speaking={tile.speaking && tile.micOn} />
                               <span className="pr-person-name">{tile.name}</span>
                             </button>
                           ) : (
                             <>
-                              <HuddlePersonAvatar url={avatars[tile.identity]} initials={initials(tile.name)} speaking={tile.speaking && tile.micOn} />
                               <span className="pr-person-name">
                                 {tile.name}
                                 {tile.isLocal ? ' (you)' : ''}
