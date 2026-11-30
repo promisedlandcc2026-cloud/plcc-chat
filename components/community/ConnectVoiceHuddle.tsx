@@ -3682,7 +3682,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                             data-testid="huddle-record-toggle"
                           >
                             {recordBusy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <CircleDot size={16} aria-hidden />}
-                            <span>{isRecording ? 'REC · Stop' : 'Record'}</span>
+                            <span>{isRecording ? 'Stop' : 'Record'}</span>
                           </button>
                         ) : null}
                         {/* Bible stays on the bar: it switches to the inline reading panel. */}
@@ -3692,32 +3692,31 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                         {!prayerWatch ? (
                           <button type="button" onClick={() => setActiveTab('chat')} className="pr-tool is-icon relative" aria-label="Room chat" title="Chat">
                             <MessageCircle size={18} aria-hidden />
+                            <span className="pr-tool-mobile-label">Chat</span>
                             {chatUnread > 0 ? <span className="pr-badge pr-badge-dot">{chatUnread}</span> : null}
                           </button>
                         ) : null}
                         {!prayerWatch ? (
-                          <div className="relative">
-                            <button
-                              type="button"
-                              onClick={() => { setReactionError(null); setReactionPickerOpen(true); }}
-                              disabled={reactionBusy}
-                              className={`pr-tool is-icon ${reactionPickerOpen ? 'is-on' : ''}`}
-                              aria-label="Open Ka Link reactions"
-                              aria-expanded={reactionPickerOpen}
-                              aria-haspopup="dialog"
-                              title="Reactions"
-                              data-huddle-reaction-control="true"
-                            >
-                              <Smile size={18} aria-hidden />
-                            </button>
-
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => { setReactionError(null); setReactionPickerOpen(true); }}
+                            disabled={reactionBusy}
+                            className={`pr-tool is-icon ${reactionPickerOpen ? 'is-on' : ''}`}
+                            aria-label="Open Ka Link reactions"
+                            aria-expanded={reactionPickerOpen}
+                            aria-haspopup="dialog"
+                            title="Reactions"
+                            data-huddle-reaction-control="true"
+                          >
+                            <Smile size={18} aria-hidden />
+                            <span className="pr-tool-mobile-label">React</span>
+                          </button>
                         ) : null}
                         {!prayerWatch ? (
                           <button
                             type="button"
                             onClick={() => setCaptionsOn((v) => !v)}
-                            className={`pr-tool is-icon ${captionsOn ? 'is-on' : ''}`}
+                            className={`pr-tool is-icon pr-tool-wide-only ${captionsOn ? 'is-on' : ''}`}
                             aria-label={captionsOn ? 'Turn live captions off' : 'Turn live captions on'}
                             aria-pressed={captionsOn}
                             title="Live captions"
@@ -3731,7 +3730,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                             type="button"
                             onClick={() => void toggleCam()}
                             disabled={listenOnly}
-                            className={`pr-tool is-icon ${camEnabled ? 'is-on' : ''}`}
+                            className={`pr-tool is-icon pr-tool-wide-only ${camEnabled ? 'is-on' : ''}`}
                             aria-label={camEnabled ? 'Turn camera off' : 'Turn camera on'}
                             title={camEnabled ? 'Camera off' : 'Camera on'}
                           >
@@ -3739,7 +3738,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                           </button>
                         ) : null}
                         {musicPlaying && canPlayHuddleMusic ? (
-                          <button type="button" onClick={openMusicSheet} className="pr-tool is-on" aria-label="Music playing: open music">
+                          <button type="button" onClick={openMusicSheet} className="pr-tool is-on pr-tool-wide-only" aria-label="Music playing: open music">
                             <Music size={16} aria-hidden /> <span>{nowPlaying?.title ? (nowPlaying.title.length > 14 ? `${nowPlaying.title.slice(0, 13)}…` : nowPlaying.title) : 'Music on'}</span>
                           </button>
                         ) : null}
@@ -3754,6 +3753,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                           data-testid="huddle-more-tools"
                         >
                           <MoreHorizontal size={18} aria-hidden />
+                          <span className="pr-tool-mobile-label">More</span>
                         </button>
                       </div>
                       {moreOpen ? (
@@ -3766,6 +3766,20 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                               </button>
                             </div>
                             <div className="pr-more-grid">
+                              {!prayerWatch ? (
+                                <button type="button" className={`pr-more-item pr-more-compact-only ${captionsOn ? 'is-on' : ''}`}
+                                  aria-pressed={captionsOn} onClick={() => { setCaptionsOn((value) => !value); setMoreOpen(false); }}>
+                                  {captionsOn ? <CaptionsOff size={20} aria-hidden /> : <Captions size={20} aria-hidden />}
+                                  <span>{captionsOn ? 'Turn captions off' : 'Turn captions on'}</span>
+                                </button>
+                              ) : null}
+                              {!audioOnly && (canUseCamera || camEnabled) ? (
+                                <button type="button" className={`pr-more-item pr-more-compact-only ${camEnabled ? 'is-on' : ''}`}
+                                  aria-pressed={camEnabled} disabled={listenOnly} onClick={() => { setMoreOpen(false); void toggleCam(); }}>
+                                  {camEnabled ? <Video size={20} aria-hidden /> : <VideoOff size={20} aria-hidden />}
+                                  <span>{camEnabled ? 'Turn camera off' : 'Turn camera on'}</span>
+                                </button>
+                              ) : null}
                               {!prayerWatch ? (
                                 <button type="button" className="pr-more-item pr-phone-only" onClick={() => { setMoreOpen(false); setSheet('prayer'); }}>
                                   <HandHeart size={20} aria-hidden /> <span>Prayer Request</span>
