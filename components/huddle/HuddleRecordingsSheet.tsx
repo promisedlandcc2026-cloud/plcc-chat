@@ -207,9 +207,9 @@ export function HuddleRecordingsSheet({
                   ) : null}
                 </div>
                 {playing?.id === rec.id ? (
-                  <div className="mt-3 space-y-2">
+                  <div key={playing.url} className="mt-3 space-y-2">
                     <audio src={playing.url} controls autoPlay preload="metadata" className="w-full" />
-                    <RecordingAudioActions key={playing.url} url={playing.url} startedAt={rec.startedAt} />
+                    <RecordingAudioActions url={playing.url} startedAt={rec.startedAt} />
                   </div>
                 ) : null}
               </li>
