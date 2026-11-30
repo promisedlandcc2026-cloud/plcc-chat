@@ -1,4 +1,5 @@
-import { fetchRoomInfo, CallChatSetupPending, huddleChatRequest } from '../../lib/communityChatClient';
+import { HuddlePersonAvatar } from '../huddle/HuddlePersonAvatar';
+import { fetchRoomInfo, CallChatSetupPending, fetchHuddleAvatars, huddleChatRequest } from '../../lib/communityChatClient';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LazyChunkErrorBoundary } from '../routing/LazyChunkErrorBoundary.jsx';
 import { setCallActive } from '../../lib/staleBuild';
@@ -561,6 +562,26 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   const [lobbyNeedsSetup, setLobbyNeedsSetup] = useState(false);
   const lobbyTickRef = useRef<() => void>(() => undefined);
   const [tiles, setTiles] = useState<Tile[]>([]);
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
+  const participantKey = tiles.map(({ identity }) => identity).sort().join(',');
+  useEffect(() => {
+    if (conn !== 'connected' || !participantKey) {
+      setAvatars({});
+      return;
+    }
+    const controller = new AbortController();
+    // Allow the service roster to catch up to the local join/leave event.
+    const timer = window.setTimeout(() => {
+      void fetchHuddleAvatars(channelId, controller.signal).then((photos) => {
+        if (!controller.signal.aborted) setAvatars(photos);
+      }).catch(() => undefined);
+    }, 500);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [channelId, conn, participantKey]);
+
   const tilesRef = useRef<Tile[]>([]);
   /** Nov 28: who a moderator asked to unmute (identity → when), shown until they do. */
   const askedToSpeakRef = useRef<Map<string, number>>(new Map());
@@ -3922,12 +3943,12 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                               }}
                               aria-label={`Moderator options for ${tile.name}`}
                             >
-                              <span className={`pr-avatar ${tile.speaking && tile.micOn ? 'is-speaking' : ''}`}>{initials(tile.name)}</span>
+                              <HuddlePersonAvatar url={avatars[tile.identity]} initials={initials(tile.name)} speaking={tile.speaking && tile.micOn} />
                               <span className="pr-person-name">{tile.name}</span>
                             </button>
                           ) : (
                             <>
-                              <span className={`pr-avatar ${tile.speaking && tile.micOn ? 'is-speaking' : ''}`}>{initials(tile.name)}</span>
+                              <HuddlePersonAvatar url={avatars[tile.identity]} initials={initials(tile.name)} speaking={tile.speaking && tile.micOn} />
                               <span className="pr-person-name">
                                 {tile.name}
                                 {tile.isLocal ? ' (you)' : ''}
