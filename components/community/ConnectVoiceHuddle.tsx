@@ -3213,7 +3213,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
             <span className={`pr-mini-dot ${connected ? 'is-live' : ''}`} aria-hidden />
             <span className="min-w-0">
               <span className="pr-mini-title text-[#ffe08a]">Return to call</span>
-              <span className="pr-mini-sub">{title}</span>
+              <span className="pr-mini-sub">{connected && isRecording ? 'Recording · ' : ''}{title}</span>
               <span className="pr-mini-sub">
                 {connected
                   ? speakingNow.length
@@ -3668,6 +3668,19 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                       {callControls}
 
                       <div className="pr-tools" role="toolbar" aria-label="Ka Link tools">
+                        {connected && canRecord ? (
+                          <button
+                            type="button"
+                            onClick={() => void toggleRecording()}
+                            disabled={recordBusy}
+                            className={`pr-tool ${isRecording ? 'is-recording' : ''}`}
+                            aria-label={isRecording ? 'Stop audio recording' : 'Record audio'}
+                            data-testid="huddle-record-toggle"
+                          >
+                            {recordBusy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <CircleDot size={16} aria-hidden />}
+                            <span>{isRecording ? 'REC · Stop' : 'Record'}</span>
+                          </button>
+                        ) : null}
                         {/* Bible stays on the bar: it switches to the inline reading panel. */}
                         <button type="button" onClick={openBible} className={`pr-tool ${sideTab === 'bible' ? 'is-on' : ''}`} title="Read the Bible" aria-label="Open the Bible">
                           <BookOpen size={17} aria-hidden /> <span>Bible</span>
@@ -3719,11 +3732,6 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                             title={camEnabled ? 'Camera off' : 'Camera on'}
                           >
                             {camEnabled ? <Video size={18} /> : <VideoOff size={18} />}
-                          </button>
-                        ) : null}
-                        {isRecording && canRecord ? (
-                          <button type="button" onClick={() => void toggleRecording()} disabled={recordBusy} className="pr-tool is-recording" aria-label="Stop recording" data-testid="huddle-recording-chip">
-                            <CircleDot size={16} aria-hidden /> <span>REC · Stop</span>
                           </button>
                         ) : null}
                         {musicPlaying && canPlayHuddleMusic ? (
@@ -3791,19 +3799,6 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                                     <a href={OVERFLOW_DASHBOARD_URL} target="_blank" rel="noopener noreferrer" className="pr-more-item">
                                       <Headphones size={20} aria-hidden /> <span>Manage Overflow</span>
                                     </a>
-                                  ) : null}
-                                  {connected && canRecord ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => { setMoreOpen(false); void toggleRecording(); }}
-                                      disabled={recordBusy}
-                                      className={`pr-more-item ${isRecording ? 'is-recording' : ''}`}
-                                      aria-pressed={isRecording}
-                                      data-testid="huddle-record-toggle"
-                                    >
-                                      {recordBusy ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <CircleDot size={20} aria-hidden />}
-                                      <span>{isRecording ? 'Stop recording' : 'Record'}</span>
-                                    </button>
                                   ) : null}
                                   {!audioOnly && !prayerWatch && screenShareSupported() ? (
                                     <button
