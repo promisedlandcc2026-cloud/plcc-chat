@@ -3209,10 +3209,11 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
         <>
         {conductOverlays}
         <div className="pr-mini" role="region" aria-label="Live Ka Link (minimized)">
-          <button type="button" onClick={() => setMinimized(false)} className="pr-mini-main" aria-label="Open the prayer room">
+          <button type="button" onClick={() => setMinimized(false)} className="pr-mini-main" aria-label={`Return to call: ${title}`}>
             <span className={`pr-mini-dot ${connected ? 'is-live' : ''}`} aria-hidden />
             <span className="min-w-0">
-              <span className="pr-mini-title">{title}</span>
+              <span className="pr-mini-title text-[#ffe08a]">Return to call</span>
+              <span className="pr-mini-sub">{title}</span>
               <span className="pr-mini-sub">
                 {connected
                   ? speakingNow.length
