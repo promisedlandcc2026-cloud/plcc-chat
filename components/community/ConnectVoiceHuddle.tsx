@@ -1800,11 +1800,14 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
 
   const retryConnection = useCallback(async () => {
     const room = roomRef.current;
-    if (joinInFlightRef.current || !room || retiredRoomsRef.current.has(room) || room.state === ConnectionState.Connected) return;
+    if (joinInFlightRef.current || leaveIntentionalRef.current || navigator.onLine === false) return;
+    if (room && (retiredRoomsRef.current.has(room) || room.state === ConnectionState.Connected)) return;
     setShowReconnectRetry(false);
-    retiredRoomsRef.current.add(room);
     lostConnectionRef.current = false;
-    await disconnectRoom();
+    if (room) {
+      retiredRoomsRef.current.add(room);
+      await disconnectRoom();
+    }
     if (!mountedRef.current || leaveIntentionalRef.current) return;
     reconnectAttemptsRef.current = 0;
     await joinRef.current();
@@ -1824,6 +1827,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
         clearRemoteAudio();
         lostConnectionRef.current = true;
       }
+      if (joinInFlightRef.current || navigator.onLine === false) return;
       if (!lostConnectionRef.current) return;
       lostConnectionRef.current = false;
       reconnectAttemptsRef.current = 0;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 
 const source = readFileSync(new URL('../components/community/ConnectVoiceHuddle.tsx', import.meta.url), 'utf8');
 
@@ -21,4 +22,23 @@ test('manual reconnect retires the old room before starting a new attempt', () =
   const recovered = source.split('.on(RoomEvent.Reconnected,')[1].split('.on(RoomEvent.AudioPlaybackStatusChanged')[0];
   assert.match(recovered, /isMicrophoneEnabled[\s\S]*setConn\('connected'\)/);
   assert.doesNotMatch(recovered, /setMicrophoneEnabled\(true\)/);
+});
+
+test('manual reconnect works after the disconnected room is cleared', async () => {
+  const callback = source.split('const retryConnection = useCallback(')[1].split(', [disconnectRoom]);')[0];
+  const actions = [];
+  const retry = runInNewContext(callback, {
+    roomRef: { current: null },
+    joinInFlightRef: { current: false },
+    leaveIntentionalRef: { current: false },
+    navigator: { onLine: true },
+    setShowReconnectRetry: () => {},
+    lostConnectionRef: { current: true },
+    mountedRef: { current: true },
+    reconnectAttemptsRef: { current: 3 },
+    disconnectRoom: async () => actions.push('disconnect'),
+    joinRef: { current: async () => actions.push('join') },
+  });
+  await retry();
+  assert.deepEqual(actions, ['join']);
 });
