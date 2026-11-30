@@ -3234,6 +3234,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => void toggleMic()}
+              disabled={micBusy}
               className={`pr-mini-btn ${micEnabled ? 'is-on' : ''}`}
               aria-label={micEnabled ? 'Mute microphone' : 'Unmute microphone'}
               aria-pressed={micEnabled}
@@ -3246,10 +3247,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
               <Hand size={18} aria-hidden />
             </button>
           ) : null}
-          <button type="button" onClick={() => setMinimized(false)} className="pr-mini-btn !hidden md:!flex" aria-label="Open the prayer room">
-            <Maximize2 size={18} aria-hidden />
-          </button>
-          <BackToAwcOne compact className="md:!hidden" />
+          <BackToAwcOne compact />
           <button type="button" onClick={() => void leave()} className="pr-mini-btn is-leave" aria-label="Leave Ka Link">
             <LogOut size={18} aria-hidden />
           </button>

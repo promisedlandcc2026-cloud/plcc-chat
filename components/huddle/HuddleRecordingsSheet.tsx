@@ -31,37 +31,38 @@ function RecordingAudioActions({ url, startedAt }: { url: string; startedAt: str
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const date = startedAt?.slice(0, 10);
-  const filename = date ? `ka-link-recording-${date}.m4a` : 'ka-link-recording.m4a';
+  const filename = date ? `ka-link-recording-${date}.mp4` : 'ka-link-recording.mp4';
   const downloadUrl = new URL(url);
   downloadUrl.searchParams.set('download', filename);
   const canShareFiles = typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
 
   const shareAudio = async () => {
-    setBusy(true);
     setMessage(null);
+    if (prepared) {
+      try {
+        await navigator.share({ files: [prepared] });
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) {
+          setMessage('Your browser couldn’t open file sharing. Download the recording and attach it in WhatsApp.');
+        }
+      }
+      return;
+    }
+
+    setBusy(true);
     try {
-      let file = prepared;
-      if (!file) {
-        const response = await fetch(url, { credentials: 'omit' });
-        if (!response.ok) throw new Error('Recording download failed');
-        file = new File([await response.blob()], filename, { type: 'audio/mp4' });
-      }
-      const data = { files: [file] };
-      if (!navigator.canShare(data)) {
-        setMessage('This device can’t share this audio file. Download it to send it yourself.');
+      const response = await fetch(url, { credentials: 'omit' });
+      if (!response.ok) throw new Error('Recording download failed');
+      const file = new File([await response.blob()], filename, { type: 'video/mp4' });
+      if (!navigator.canShare({ files: [file] })) {
+        setMessage('This device can’t share this file. Download the recording and attach it in WhatsApp.');
         return;
       }
+      // Give the native share sheet a fresh click after the network request.
       setPrepared(file);
-      // A slow download can outlast the tap required to open the native share menu.
-      if (navigator.userActivation?.isActive === false) {
-        setMessage('Audio is ready. Tap Share audio to choose an app.');
-        return;
-      }
-      await navigator.share(data);
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        setMessage('Couldn’t share the audio. Try again or use Download.');
-      }
+      setMessage('Audio is ready. Tap Choose app to share it.');
+    } catch {
+      setMessage('Couldn’t prepare the audio for sharing. Use Download to save a copy.');
     } finally {
       setBusy(false);
     }
@@ -74,7 +75,7 @@ function RecordingAudioActions({ url, startedAt }: { url: string; startedAt: str
           <button type="button" onClick={() => void shareAudio()} disabled={busy}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-burgundy px-3 text-xs font-bold text-white disabled:opacity-60">
             {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Share2 size={14} aria-hidden />}
-            {busy ? 'Preparing audio…' : 'Share audio'}
+            {busy ? 'Preparing audio…' : prepared ? 'Choose app' : 'Share audio'}
           </button>
         ) : null}
         <a href={downloadUrl.href} download={filename}

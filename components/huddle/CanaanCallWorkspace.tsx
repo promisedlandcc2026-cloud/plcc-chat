@@ -36,7 +36,7 @@ export function CanaanCallWorkspace({ visible, onClose, onExpandCall }: {
   return (
     <section
       aria-label="PLCC ONE with Ka Link"
-      className={`fixed inset-0 z-[390] flex-col bg-[#f6f1e6] pb-[calc(9rem+env(safe-area-inset-bottom))] ${visible ? 'flex' : 'hidden'}`}
+      className={`fixed inset-0 z-[390] flex-col bg-[#f6f1e6] pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-20 ${visible ? 'flex' : 'hidden'}`}
     >
       <header className="shrink-0 border-b border-white/15 bg-[#152d23] pt-[env(safe-area-inset-top)] text-white">
         <button type="button" onClick={onClose} className="flex min-h-12 items-center gap-2 px-4 text-sm font-bold">
