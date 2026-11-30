@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BarChart3, CalendarDays, Camera, HeartHandshake, FileText, Image as ImageIcon, Loader2, Mic, Paperclip, Send, Trash2, X } from 'lucide-react';
+import { BarChart3, CalendarDays, Camera, HeartHandshake, FileText, Image as ImageIcon, Loader2, Mic, Paperclip, Send, X } from 'lucide-react';
 import type { CommunityChatMessage } from '../../lib/communityChatTypes';
 import { Portal } from './Portal';
 import { CommunityChatError } from '../../lib/communityChatTypes';
@@ -350,29 +350,30 @@ export const VoiceRecordingBar: React.FC<{ seconds: number; onCancel: () => void
   const mm = Math.floor(seconds / 60);
   const ss = String(seconds % 60).padStart(2, '0');
   return (
-    <div className="flex-1 flex items-center gap-2" role="status" aria-live="polite">
-      <button
-        type="button"
-        onClick={onCancel}
-        className="min-h-[48px] min-w-[48px] rounded-2xl bg-white border border-gray-200 text-burgundy flex items-center justify-center"
-        aria-label="Cancel voice message"
-      >
-        <Trash2 size={20} />
-      </button>
-      <div className="flex-1 min-h-[48px] rounded-2xl bg-white border border-burgundy/30 px-4 flex items-center gap-3">
-        <span className="w-3 h-3 rounded-full bg-red-600 animate-pulse" aria-hidden />
-        <span className="text-sm font-bold text-[#1A1A1A] tabular-nums">
-          Recording {mm}:{ss}
-        </span>
+    <div className="flex min-w-0 flex-[1_0_min(100%,16rem)] flex-wrap items-center gap-2">
+      <div className="flex flex-1 items-center gap-2 px-1 text-sm font-semibold text-burgundy">
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-red-600 motion-safe:animate-pulse" aria-hidden />
+        <span role="status">Recording voice message</span>
+        <span className="tabular-nums" aria-label={`Elapsed time: ${mm} minutes and ${ss} seconds`}>{mm}:{ss}</span>
       </div>
-      <button
-        type="button"
-        onClick={onSend}
-        className="min-h-[48px] min-w-[48px] rounded-2xl bg-burgundy text-white flex items-center justify-center"
-        aria-label="Send voice message"
-      >
-        <Send size={18} />
-      </button>
+      <div className="ml-auto flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="min-h-[44px] rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-burgundy"
+          aria-label="Discard voice message"
+        >
+          Discard
+        </button>
+        <button
+          type="button"
+          onClick={onSend}
+          className="min-h-[44px] rounded-xl bg-burgundy px-3 text-sm font-semibold text-white"
+          aria-label="Stop and send voice message"
+        >
+          Stop &amp; send
+        </button>
+      </div>
     </div>
   );
 };
