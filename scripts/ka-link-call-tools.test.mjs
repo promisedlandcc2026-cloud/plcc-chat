@@ -21,9 +21,9 @@ describe('tidy call tools', () => {
   it('Bible stays on the bar (phones have no left menu; the Bible tab is below the room)', () => {
     assert.match(toolbar, /onClick=\{openBible\}[\s\S]*?<span>Bible<\/span>/);
   });
-  it('host tools are in More, only for moderators; REC stays visible while recording', () => {
+  it('host tools stay in More and recording controls are visible to authorized leaders', () => {
     assert.match(huddle, /\{canModerate \? \([\s\S]*Host tools[\s\S]*End for everyone/);
-    assert.match(toolbar, /isRecording && canRecord \?[\s\S]*huddle-recording-chip/);
+    assert.match(toolbar, /connected && canRecord \?[\s\S]*huddle-record-toggle/);
   });
   it('phones get 44px targets and Prayer Request in More', () => {
     assert.match(read('prayer-room.css'), /\.pr-tools \.pr-tool\.is-icon \{ width: 44px; \}/);
