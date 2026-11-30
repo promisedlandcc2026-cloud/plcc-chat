@@ -8,7 +8,7 @@ import {
   shouldReportBridgeFailure,
 } from './_utils/issueReport.js';
 import { createHash } from 'node:crypto';
-import { parseBearerAuthorization } from './_utils/memberIdentity.js';
+import { parseBearerAuthorization, sanitizeAvatarUrl } from './_utils/memberIdentity.js';
 import { handleLobbyBridge } from './_utils/lobbyBridge.js';
 import {
   MAX_CHAT_BODY_BYTES,
@@ -115,6 +115,7 @@ const ALLOWED_RESOURCES = new Set([
   'huddle-can-start',
   'huddle-moderate',
   'huddle-chat',
+  'huddle-avatars',
   'huddle-recording',
   'huddle-songs',
   'attachment-upload-url',
@@ -484,6 +485,29 @@ async function handleBridge(req, res) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    if (resource === 'huddle-avatars') {
+      if (req.method !== 'POST') return json(res, 405, { ok: false });
+      const parsed = parseJsonBody(req);
+      const channelId = parsed.ok ? parsed.body?.channelId : null;
+      if (typeof channelId !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(channelId)) {
+        return json(res, 400, { ok: false });
+      }
+      const upstream = await fetch(buildVaultCommunityChatSubUrl(originResult.origin, 'voice-huddle-avatars'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
+        body: JSON.stringify({ channelId }),
+        signal: controller.signal,
+        redirect: 'error',
+      });
+      if (!upstream.ok) return mapUpstreamError(res, upstream.status);
+      const result = await upstream.json().catch(() => null);
+      const avatars = Array.isArray(result?.avatars) ? result.avatars.flatMap((item) => {
+        const url = sanitizeAvatarUrl(item?.url);
+        return typeof item?.identity === 'string' && url ? [{ identity: item.identity, url }] : [];
+      }) : [];
+      return json(res, 200, { ok: true, avatars });
+    }
+
     if (resource === 'huddle-chat') {
       if (req.method !== 'POST') return json(res, 405, { ok: false, message: 'Only POST is supported.' });
       const parsed = parseJsonBody(req);

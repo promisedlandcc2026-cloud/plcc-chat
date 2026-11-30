@@ -1109,3 +1109,15 @@ export async function huddleChatRequest(
   if (!res.ok || !data?.ok) throw new Error(data?.message || 'Call chat is temporarily unavailable.');
   return Array.isArray(data.messages) ? data.messages : [];
 }
+
+export async function fetchHuddleAvatars(channelId: string, signal: AbortSignal): Promise<Record<string, string>> {
+  const res = await authedFetch('/api/community-chat?resource=huddle-avatars', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ channelId }),
+    signal,
+  });
+  if (!res.ok) return {};
+  const data = await res.json();
+  return Object.fromEntries((data.avatars ?? []).map(({ identity, url }: { identity: string; url: string }) => [identity, url]));
+}
