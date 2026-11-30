@@ -20,7 +20,10 @@ export function CanaanCallWorkspace({ visible, onClose, onExpandCall }: {
       setSrc(url.href);
     };
     void load();
-    useEffect(() => {
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     if (!visible) return;
     const onMessage = (event: MessageEvent) => {
       if (event.origin === new URL(VAULT_URL).origin && event.source === frame.current?.contentWindow &&
@@ -29,9 +32,6 @@ export function CanaanCallWorkspace({ visible, onClose, onExpandCall }: {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [onExpandCall, visible]);
-
-  return () => controller.abort();
-  }, []);
 
   return (
     <section
