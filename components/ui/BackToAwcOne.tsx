@@ -12,7 +12,7 @@ export const BackToAwcOne: React.FC<{ className?: string; compact?: boolean }> =
       href={canaanCallUrl(AWC_ONE_URL, active?.channelId)}
       target={active ? '_blank' : undefined}
       onClick={(event) => {
-        if (openCanaanWorkspace && window.matchMedia('(max-width: 767px)').matches &&
+        if (openCanaanWorkspace && (compact || window.matchMedia('(max-width: 767px)').matches) &&
             !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
           event.preventDefault();
           openCanaanWorkspace();
