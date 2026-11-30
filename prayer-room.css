@@ -215,10 +215,8 @@
   .pr-ctl-gap { display: block; width: 1px; margin: 0.4rem 0.1rem; background: rgba(255,255,255,.15); }
 }
 
-/* Secondary tools: small, one line on phones */
-.pr-tools { display: flex; gap: 0.4rem; flex-shrink: 0; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.pr-tools::-webkit-scrollbar { display: none; }
-@media (min-width: 640px) { .pr-tools { flex-wrap: wrap; justify-content: center; overflow: visible; } }
+/* Secondary call tools */
+.pr-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; flex-shrink: 0; padding-bottom: 2px; }
 .pr-tool {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; flex-shrink: 0;
   min-height: 36px; padding: 0 0.85rem; border-radius: 9999px; white-space: nowrap;
@@ -496,12 +494,26 @@
 .pr-tool.is-recording { background: #b3261e; border-color: #b3261e; color: #fff; }
 
 /* Call tools: compact bar + "More" sheet (Nov 2026) */
-.pr-tools { justify-content: center; }
+.pr-tool-mobile-label { display: none; }
 @media (max-width: 639px) {
-  .pr-tools { gap: 0.5rem; justify-content: flex-start; padding: 2px 2px 4px; }
-  .pr-tools .pr-tool { min-height: 44px; }
-  .pr-tools .pr-tool.is-icon { width: 44px; }
+  .pr-tools { gap: 0.3rem; }
+  .pr-tools .pr-tool,
+  .pr-tools .pr-tool.is-icon {
+    flex: 1 0 44px;
+    max-width: 5rem;
+    min-height: 48px;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.25rem 0.1rem;
+    border-radius: 0.75rem;
+    font-size: 0.68rem;
+    line-height: 1.1;
+  }
+  .pr-tools .pr-tool-wide-only { display: none; }
+  .pr-tool-mobile-label { display: inline; }
+  .pr-tools .pr-badge-dot { top: 0; right: 0; }
 }
+@media (min-width: 640px) { .pr-more-item.pr-more-compact-only { display: none; } }
 .pr-badge-dot { position: absolute; top: -4px; right: -4px; margin: 0; }
 .pr-more { max-width: 26rem; }
 .pr-more-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }

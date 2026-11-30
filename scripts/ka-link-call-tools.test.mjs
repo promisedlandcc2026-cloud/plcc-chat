@@ -26,7 +26,7 @@ describe('tidy call tools', () => {
     assert.match(toolbar, /connected && canRecord \?[\s\S]*huddle-record-toggle/);
   });
   it('phones get 44px targets and Prayer Request in More', () => {
-    assert.match(read('prayer-room.css'), /\.pr-tools \.pr-tool\.is-icon \{ width: 44px; \}/);
+    assert.match(read('prayer-room.css'), /\.pr-tools \.pr-tool\.is-icon \{[\s\S]*?flex: 1 0 44px;[\s\S]*?min-height: 48px;/);
     assert.match(huddle, /pr-more-item pr-phone-only/);
   });
 });
