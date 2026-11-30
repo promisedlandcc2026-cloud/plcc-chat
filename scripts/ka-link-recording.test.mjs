@@ -38,7 +38,8 @@ describe('recording bridge', () => {
       { id: 'bad', status: 'ready' },
       { id: REC, status: 'failed' },
     ]);
-    assert.equal(out.length, 1);
+    assert.equal(out.length, 2);
+    assert.equal(out[1].status, 'failed');
     assert.equal(out[0].durationSeconds, 3600);
   });
 });

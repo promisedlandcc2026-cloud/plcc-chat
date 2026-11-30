@@ -984,7 +984,7 @@ export async function moderateHuddle(
 export type KaLinkRecording = {
   id: string;
   channelName: string | null;
-  status: 'recording' | 'processing' | 'ready';
+  status: 'recording' | 'processing' | 'ready' | 'failed';
   startedAt: string | null;
   endedAt: string | null;
   durationSeconds: number | null;

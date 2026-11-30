@@ -118,7 +118,9 @@ export function HuddleRecordingsSheet({
                         ? '● Recording now'
                         : rec.status === 'processing'
                           ? 'Getting ready… (a few minutes)'
-                          : [length(rec.durationSeconds), rec.startedByName ? `by ${rec.startedByName}` : null].filter(Boolean).join(' · ')}
+                          : rec.status === 'failed'
+                            ? 'Recording failed to save'
+                            : [length(rec.durationSeconds), rec.startedByName ? `by ${rec.startedByName}` : null].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   {rec.status === 'ready' ? (
