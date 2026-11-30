@@ -1413,94 +1413,102 @@ export const CommunityChatRoomPage: React.FC = () => {
       ) : null}
 
       <form
-        className="chat-composer mb-[max(0.5rem,env(safe-area-inset-bottom))] flex gap-2 items-end rounded-2xl p-2"
+        className="chat-composer mb-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col gap-2 lg:flex-row lg:items-end rounded-2xl p-2"
         onSubmit={(e) => {
           e.preventDefault();
           void onSend();
         }}
       >
-        {!isDm && !huddleOpen && (huddleLive || mayStart) ? (
-          <button
-            type="button"
-            onClick={() => openHuddle(huddleLive ? 'join' : 'start')}
-            className={`relative min-h-[48px] min-w-[48px] rounded-2xl flex items-center justify-center ${
-              huddleLive ? 'bg-emerald-600 text-white' : 'bg-gold/25 text-burgundy'
-            }`}
-            aria-label={huddleLive ? 'Join live Ka Link' : 'Start a live Ka Link'}
-            data-chat-huddle-button="true"
-          >
-            <Radio size={20} aria-hidden />
-            {huddleLive ? (
-              <span
-                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-white animate-pulse"
-                aria-hidden
-              />
-            ) : null}
-          </button>
-        ) : null}
-        {voice.recording ? (
-          <VoiceRecordingBar seconds={voice.seconds} onCancel={voice.cancel} onSend={voice.send} />
-        ) : (
+        {!voice.recording ? (
           <>
-        <ChatAttachButton
-          channelId={channelId}
-          disabled={sending || voice.sending}
-          onSent={appendSent}
-          onError={setError}
-          onPoll={() => setPollComposerOpen(true)}
-          onShareCard={() => setCardPickerOpen(true)}
-          onRequest={() => setRequestComposerOpen(true)}
-        />
-        <label className="sr-only" htmlFor="chat-draft">
-          Message
-        </label>
-        <textarea
-          ref={draftRef}
-          id="chat-draft"
-          value={draft}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            if (e.target.value.trim()) live.notifyTyping();
-            setMentionQuery(isDm ? null : activeMentionQuery(e.target.value, e.target.selectionStart ?? e.target.value.length));
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' && mentionQuery) {
-              setMentionQuery(null);
-              return;
-            }
-            if (e.key === 'Escape' && (replyTo || editing)) cancelCompose();
-            // Desktop: Enter sends, Shift+Enter adds a line. Phones keep Enter for new lines.
-            if (e.key === 'Enter' && !e.shiftKey && window.matchMedia?.('(min-width: 1024px)').matches) {
-              e.preventDefault();
-              if (mentionPeople.length && mentionQuery) pickMention(mentionPeople[0]);
-              else void onSend();
-            }
-          }}
-          rows={2}
-          placeholder={editing ? 'Edit your message…' : 'Write a message…'}
-          className="chat-composer-input min-w-0 flex-1 resize-none rounded-xl border px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/30"
-          maxLength={4000}
-          disabled={sending}
-        />
-        <ComposerEmojiPicker inputRef={draftRef} value={draft} maxLength={4000} disabled={sending || voice.sending}
-          onChange={(next) => {
-            setDraft(next);
-            setMentionQuery(null);
-            if (next.trim()) live.notifyTyping();
-          }} />
-        {!draft.trim() && !sending && voice.supported ? (
-          <MicButton onClick={() => void voice.start()} busy={voice.sending} />
-        ) : null}
-        <button
-          type="submit"
-          disabled={sending || !draft.trim()}
-          className="min-h-[48px] min-w-[48px] shrink-0 rounded-2xl bg-burgundy text-white flex items-center justify-center disabled:opacity-40"
-          aria-label="Send message"
-        >
-          {sending ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />}
-        </button>
+            <label className="sr-only" htmlFor="chat-draft">
+              Message
+            </label>
+            <textarea
+              ref={draftRef}
+              id="chat-draft"
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                if (e.target.value.trim()) live.notifyTyping();
+                setMentionQuery(isDm ? null : activeMentionQuery(e.target.value, e.target.selectionStart ?? e.target.value.length));
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && mentionQuery) {
+                  setMentionQuery(null);
+                  return;
+                }
+                if (e.key === 'Escape' && (replyTo || editing)) cancelCompose();
+                // Desktop: Enter sends, Shift+Enter adds a line. Phones keep Enter for new lines.
+                if (e.key === 'Enter' && !e.shiftKey && window.matchMedia?.('(min-width: 1024px)').matches) {
+                  e.preventDefault();
+                  if (mentionPeople.length && mentionQuery) pickMention(mentionPeople[0]);
+                  else void onSend();
+                }
+              }}
+              rows={2}
+              placeholder={editing ? 'Edit your message…' : 'Write a message…'}
+              className="chat-composer-input w-full min-w-0 resize-none rounded-xl border px-3 py-2 text-base lg:flex-1 lg:py-3 lg:text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/30"
+              maxLength={4000}
+              disabled={sending}
+            />
           </>
-        )}
+        ) : null}
+        <div className={`flex min-w-0 flex-wrap items-center gap-2 ${voice.recording ? 'lg:flex-1' : ''}`}>
+          {!isDm && !huddleOpen && (huddleLive || mayStart) ? (
+            <button
+              type="button"
+              onClick={() => openHuddle(huddleLive ? 'join' : 'start')}
+              className={`relative min-h-[48px] min-w-[48px] rounded-2xl flex items-center justify-center ${
+                huddleLive ? 'bg-emerald-600 text-white' : 'bg-gold/25 text-burgundy'
+              }`}
+              aria-label={huddleLive ? 'Join live Ka Link' : 'Start a live Ka Link'}
+              data-chat-huddle-button="true"
+            >
+              <Radio size={20} aria-hidden />
+              {huddleLive ? (
+                <span
+                  className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-white animate-pulse"
+                  aria-hidden
+                />
+              ) : null}
+            </button>
+          ) : null}
+          {voice.recording ? (
+            <VoiceRecordingBar seconds={voice.seconds} onCancel={voice.cancel} onSend={voice.send} />
+          ) : (
+            <>
+              <ChatAttachButton
+                channelId={channelId}
+                disabled={sending || voice.sending}
+                onSent={appendSent}
+                onError={setError}
+                onPoll={() => setPollComposerOpen(true)}
+                onShareCard={() => setCardPickerOpen(true)}
+                onRequest={() => setRequestComposerOpen(true)}
+              />
+              <div className="ml-auto flex items-center gap-2">
+                <ComposerEmojiPicker inputRef={draftRef} value={draft} maxLength={4000} disabled={sending || voice.sending}
+                  onChange={(next) => {
+                    setDraft(next);
+                    setMentionQuery(null);
+                    if (next.trim()) live.notifyTyping();
+                  }} />
+                {!draft.trim() && !sending && voice.supported ? (
+                  <MicButton onClick={() => void voice.start()} busy={voice.sending} />
+                ) : null}
+                <button
+                  type="submit"
+                  disabled={sending || !draft.trim()}
+                  className="min-h-[48px] min-w-[48px] shrink-0 rounded-2xl bg-burgundy text-white flex items-center justify-center disabled:opacity-40"
+                  aria-label="Send message"
+                >
+                  {sending ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </form>
       </div>
       )}
