@@ -21,10 +21,11 @@ async function load(entry) {
 }
 
 describe('emojis show on phones', () => {
-  it('the reactions picker floats (fixed) instead of sitting inside the sideways-scrolling tools row', () => {
-    assert.match(huddle, /data-testid="huddle-reaction-picker"/);
-    assert.match(huddle, /className="fixed z-\[460\] w-\[15\.5rem\]/);
-    assert.doesNotMatch(huddle, /absolute bottom-\[calc\(100%\+0\.5rem\)\] left-1\/2 z-50 w-52/);
+  it('opens a full-width emoji catalog above the scrolling call controls', () => {
+    assert.match(huddle, /testId="huddle-reaction-picker"/);
+    const picker = read('components/chat/EmojiCatalogDialog.tsx');
+    assert.match(picker, /modal\.showModal\(\)/);
+    assert.match(picker, /picker\.style\.width = '100%'/);
   });
 });
 
@@ -159,6 +160,21 @@ describe('Nov 28 meeting fixes', async () => {
       assert.ok(r.isHuddleReactionKey(opt.key));
     }
     assert.equal(r.HUDDLE_REACTION_OPTIONS.length, 11);
+  });
+  it('allows every native catalog emoji and rejects text or multiple emoji in one reaction', () => {
+    const catalog = JSON.parse(read('node_modules/@emoji-mart/data/sets/15/native.json'));
+    for (const entry of Object.values(catalog.emojis)) {
+      for (const skin of entry.skins) {
+        const key = `emoji:${skin.native}`;
+        const payload = r.buildHuddleReactionWirePayload({ reaction: key, id: 'test' });
+        assert.ok(payload, entry.id);
+        assert.equal(r.parseHuddleReactionWirePayload(payload)?.reaction, key);
+        assert.equal(r.huddleReactionEmoji(key), skin.native);
+      }
+    }
+    for (const input of ['emoji:plain text', 'emoji:😀😀', 'emoji:😀\n']) {
+      assert.equal(r.isHuddleReactionKey(input), false);
+    }
   });
   it('moderators see “Mic blocked on phone” and the prayer box has no autoFocus', () => {
     assert.match(huddle, /Mic blocked on phone/);
