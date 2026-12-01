@@ -51,6 +51,10 @@ describe('lobby screens', () => {
     assert.match(huddle, /<HuddleLobbySheet/);
     assert.match(huddle, /fetchLobbyWaiting\(channelId\)/);
   });
+  it('the prayer call Share action opens the lobby before the chat-link path', () => {
+    assert.match(huddle, /if \(useRoomInvitation\) \{[\s\S]{0,240}setLobbyOpen\(true\);[\s\S]{0,60}return;/);
+    assert.match(huddle, /canShareHuddle = .*canModerate/);
+  });
   it('Let them speak gives a visitor the mic directly', () => {
     assert.match(huddle, /identity\.startsWith\('guest-'\)[\s\S]{0,200}moderate\('allow-mic', identity\)/);
   });
