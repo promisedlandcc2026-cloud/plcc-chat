@@ -3811,7 +3811,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                                 <div className="pr-more-grid">
                                   {connected ? (
                                     <button type="button" className="pr-more-item" onClick={() => { setMoreOpen(false); setLobbyOpen(true); }} data-testid="ka-link-lobby-open">
-                                      <DoorOpen size={20} aria-hidden /> <span>Lobby{lobbyWaiting.length ? ` (${lobbyWaiting.length})` : ''} · invite visitors</span>
+                                      <DoorOpen size={20} aria-hidden /> <span>Lobby{lobbyWaiting.length ? ` (${lobbyWaiting.length})` : ''} · invite to call</span>
                                     </button>
                                   ) : null}
                                   {connected && !prayerWatch ? (
@@ -4549,7 +4549,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
               onClick={() => setLobbyOpen(true)}
               className="w-full min-h-[40px] sm:min-h-[44px] text-xs sm:text-sm font-bold text-[#f1d58a] flex items-center justify-center gap-1.5"
             >
-              <DoorOpen size={15} aria-hidden /> Lobby{lobbyWaiting.length ? ` (${lobbyWaiting.length} waiting)` : ''} · invite visitors
+              <DoorOpen size={15} aria-hidden /> Lobby{lobbyWaiting.length ? ` (${lobbyWaiting.length} waiting)` : ''} · invite to call
             </button>
           ) : null}
           {canModerate ? (

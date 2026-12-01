@@ -1068,13 +1068,6 @@ export async function fetchLobbyWaiting(channelId: string): Promise<{ waiting: L
   return { waiting: Array.isArray(d.waiting) ? d.waiting : [], guests: Array.isArray(d.guests) ? d.guests : [], needsSetup: d.needsSetup === true };
 }
 
-/** Any member: the church's permanent Guest Lobby link (Nov 28 evening). */
-export async function fetchGuestLobbyUrl(origin = typeof window !== 'undefined' ? window.location.origin : ''): Promise<string> {
-  const d = await postJson<{ guestCode?: string }>('ka-link-guest-link', {}, 'Could not get the guest link.');
-  if (!d.guestCode) throw new Error('The Guest Lobby is not set up yet.');
-  return `${origin}/guest?k=${encodeURIComponent(d.guestCode)}`;
-}
-
 /** Moderators: let a visitor in, or turn them away. */
 export async function decideLobbyEntry(channelId: string, requestId: string, decision: 'admit' | 'deny'): Promise<void> {
   await postJson('ka-link-lobby-decide', { channelId, requestId, decision }, decision === 'admit' ? 'Could not let them in.' : 'Could not remove them.');

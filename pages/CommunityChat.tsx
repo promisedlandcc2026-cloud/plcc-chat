@@ -26,7 +26,6 @@ import {
   Trash2,
   User,
   X,
-  DoorOpen,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHuddleLive } from '../context/HuddleLiveContext';
@@ -69,7 +68,6 @@ import {
 import { Portal } from '../components/chat/Portal';
 import type { ChatSearchHit } from '../lib/communityChatTypes';
 import { ChatNavTabs } from '../components/chat/ChatNavTabs';
-import { GuestLobbySheet } from '../components/chat/GuestLobbySheet';
 import {
   resolveChatHomeTab,
   readStoredChatHomeTab,
@@ -168,7 +166,6 @@ export const CommunityChatPage: React.FC = () => {
   const ownerId = me?.id || authUser?.id || '';
   const canCreateGroups = CHAT_LEADER_ROLES.has(String(me?.role || '').toUpperCase());
   const { identity, memberAccessState } = useAuth();
-  const [guestLobbyOpen, setGuestLobbyOpen] = useState(false);
   const navigate = useNavigate();
   const [channels, setChannels] = useState<CommunityChatChannel[]>([]);
   const [unreadByChannel, setUnreadByChannel] = useState<Record<string, number>>({});
@@ -841,21 +838,7 @@ export const CommunityChatPage: React.FC = () => {
                     </li>
                   );
                 })}
-                <li>
-                  {/* Guest Lobby (Nov 28 evening): people outside PLCC listen first, then are invited to speak. */}
-                  <button type="button" onClick={() => setGuestLobbyOpen(true)} className="kl-row kl-row-tall w-full" data-prayer-gathering="guest-lobby">
-                    <span className="kl-tile kl-tile-lg kl-tile-gold" aria-hidden>
-                      <DoorOpen size={22} aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1 text-left">
-                      <span className="kl-row-title">Guest Lobby</span>
-                      <span className="kl-row-meta">Invite guests to request entry to a prayer gathering.</span>
-                    </span>
-                    <ChevronRight size={18} className="kl-chevron" aria-hidden />
-                  </button>
-                </li>
               </ul>
-              {guestLobbyOpen ? <GuestLobbySheet onClose={() => setGuestLobbyOpen(false)} /> : null}
             </div>
           ) : null}
 
