@@ -142,7 +142,6 @@ import {
   HUDDLE_CAPTION_TOPIC,
   decodeCaptionWire,
   encodeCaptionWire,
-  speechCaptionsSupported,
   upsertCaption,
   visibleCaptions,
   type CaptionLanguage,
@@ -2447,8 +2446,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   }, [captionLang]);
 
   // Caption my own speech while my mic is on and anyone (me included) wants captions.
+  const transcribesOnDevice = canTranscribeHere();
   const shouldTranscribe =
-    conn === 'connected' && micEnabled && !prayerWatch && (captionsOn || roomWantsCaptions) && canTranscribeHere();
+    conn === 'connected' && micEnabled && (captionsOn || roomWantsCaptions) && transcribesOnDevice;
   useEffect(() => {
     if (!shouldTranscribe) return undefined;
     let lastSent = 0;
@@ -2510,6 +2510,12 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     const timer = window.setInterval(() => setCaptionClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [captionsOn]);
+
+  const captionPlaceholder = !transcribesOnDevice
+    ? 'This device shows captions from others. Use a supported desktop browser to caption your own speech.'
+    : micEnabled
+      ? 'Captions appear here when someone speaks.'
+      : 'Unmute to caption your own speech. Captions from others appear when they speak.';
 
   const shownCaptions = useMemo(
     () => (captionsOn ? visibleCaptions(captionLines, captionClock) : []),
@@ -3614,7 +3620,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
 
                   {connected ? (
                     <>
-                      {captionsOn && !prayerWatch ? (
+                      {captionsOn ? (
                         <section aria-label="Live captions" className="pr-captions" data-testid="huddle-captions">
                           <div className="mb-1 flex items-center justify-between gap-2">
                             <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#f1d58a]">Live captions</p>
@@ -3643,13 +3649,10 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                                 </p>
                               ))
                             ) : (
-                              <p className="text-sm text-white/50">Captions appear here when someone speaks.</p>
+                              <p className="text-sm text-white/50">{captionPlaceholder}</p>
                             )}
                           </div>
                           {captionNotice ? <p className="mt-1 text-xs text-[#f1d58a]">{captionNotice}</p> : null}
-                          {!speechCaptionsSupported() ? (
-                            <p className="mt-1 text-xs text-white/55">This browser can show captions but can&apos;t caption your own speech. Chrome, Edge or Safari can.</p>
-                          ) : null}
                         </section>
                       ) : null}
 
@@ -3724,19 +3727,17 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                             <span className="pr-tool-mobile-label">React</span>
                           </button>
                         ) : null}
-                        {!prayerWatch ? (
-                          <button
-                            type="button"
-                            onClick={() => setCaptionsOn((v) => !v)}
-                            className={`pr-tool is-icon pr-tool-wide-only ${captionsOn ? 'is-on' : ''}`}
-                            aria-label={captionsOn ? 'Turn live captions off' : 'Turn live captions on'}
-                            aria-pressed={captionsOn}
-                            title="Live captions"
-                            data-testid="huddle-captions-toggle"
-                          >
-                            {captionsOn ? <CaptionsOff size={18} aria-hidden /> : <Captions size={18} aria-hidden />}
-                          </button>
-                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => setCaptionsOn((v) => !v)}
+                          className={`pr-tool is-icon pr-tool-wide-only ${captionsOn ? 'is-on' : ''}`}
+                          aria-label={captionsOn ? 'Turn live captions off' : 'Turn live captions on'}
+                          aria-pressed={captionsOn}
+                          title="Live captions"
+                          data-testid="huddle-captions-toggle"
+                        >
+                          {captionsOn ? <CaptionsOff size={18} aria-hidden /> : <Captions size={18} aria-hidden />}
+                        </button>
                         {!audioOnly && (canUseCamera || camEnabled) ? (
                           <button
                             type="button"
@@ -3778,13 +3779,11 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                               </button>
                             </div>
                             <div className="pr-more-grid">
-                              {!prayerWatch ? (
-                                <button type="button" className={`pr-more-item pr-more-compact-only ${captionsOn ? 'is-on' : ''}`}
-                                  aria-pressed={captionsOn} onClick={() => { setCaptionsOn((value) => !value); setMoreOpen(false); }}>
-                                  {captionsOn ? <CaptionsOff size={20} aria-hidden /> : <Captions size={20} aria-hidden />}
-                                  <span>{captionsOn ? 'Turn captions off' : 'Turn captions on'}</span>
-                                </button>
-                              ) : null}
+                              <button type="button" className={`pr-more-item pr-more-compact-only ${captionsOn ? 'is-on' : ''}`}
+                                aria-pressed={captionsOn} onClick={() => { setCaptionsOn((value) => !value); setMoreOpen(false); }}>
+                                {captionsOn ? <CaptionsOff size={20} aria-hidden /> : <Captions size={20} aria-hidden />}
+                                <span>{captionsOn ? 'Turn captions off' : 'Turn captions on'}</span>
+                              </button>
                               {!audioOnly && (canUseCamera || camEnabled) ? (
                                 <button type="button" className={`pr-more-item pr-more-compact-only ${camEnabled ? 'is-on' : ''}`}
                                   aria-pressed={camEnabled} disabled={listenOnly} onClick={() => { setMoreOpen(false); void toggleCam(); }}>
@@ -4403,7 +4402,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                 : undefined
             }
           />
-          {captionsOn && !prayerWatch ? (
+          {captionsOn ? (
             <section
               aria-label="Live captions"
               className="max-w-3xl mx-auto w-full rounded-2xl bg-black/70 border border-white/10 px-3 py-2.5"
@@ -4436,15 +4435,10 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                     </p>
                   ))
                 ) : (
-                  <p className="text-sm text-white/50">Captions appear here when someone speaks.</p>
+                  <p className="text-sm text-white/50">{captionPlaceholder}</p>
                 )}
               </div>
               {captionNotice ? <p className="mt-1 text-xs text-gold/90">{captionNotice}</p> : null}
-              {!speechCaptionsSupported() ? (
-                <p className="mt-1 text-xs text-white/55">
-                  This browser can show captions but can&apos;t caption your own speech. Chrome, Edge or Safari can.
-                </p>
-              ) : null}
             </section>
           ) : null}
           <div className="flex items-center justify-center gap-2 sm:gap-3">
@@ -4470,20 +4464,18 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
               {camEnabled ? <Video size={22} /> : <VideoOff size={22} />}
             </button>
             )}
-            {!prayerWatch ? (
-              <button
-                type="button"
-                onClick={() => setCaptionsOn((v) => !v)}
-                className={`min-h-[44px] min-w-[44px] sm:min-h-[52px] sm:min-w-[52px] rounded-2xl flex items-center justify-center ${
-                  captionsOn ? 'bg-gold text-burgundy' : 'bg-white/10 text-white'
-                }`}
-                aria-label={captionsOn ? 'Turn live captions off' : 'Turn live captions on'}
-                aria-pressed={captionsOn}
-                data-testid="huddle-captions-toggle"
-              >
-                {captionsOn ? <CaptionsOff size={22} aria-hidden /> : <Captions size={22} aria-hidden />}
-              </button>
-            ) : null}
+            <button
+              type="button"
+              onClick={() => setCaptionsOn((v) => !v)}
+              className={`min-h-[44px] min-w-[44px] sm:min-h-[52px] sm:min-w-[52px] rounded-2xl flex items-center justify-center ${
+                captionsOn ? 'bg-gold text-burgundy' : 'bg-white/10 text-white'
+              }`}
+              aria-label={captionsOn ? 'Turn live captions off' : 'Turn live captions on'}
+              aria-pressed={captionsOn}
+              data-testid="huddle-captions-toggle"
+            >
+              {captionsOn ? <CaptionsOff size={22} aria-hidden /> : <Captions size={22} aria-hidden />}
+            </button>
             {canModerate && !audioOnly && !prayerWatch && screenShareSupported() ? (
               <button
                 type="button"
