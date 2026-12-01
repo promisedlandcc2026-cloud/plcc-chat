@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { CalendarDays, Check, ExternalLink, HandHeart, Loader2, MapPin, Users } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { CalendarDays, Check, ExternalLink, HandHeart, Loader2, MapPin, Maximize2, Users, X } from 'lucide-react';
 import type { ChatCard, ChatEventCard, ChatServeCard } from '../../lib/communityChatTypes';
 
 const TZ = 'Africa/Kampala';
@@ -45,6 +45,53 @@ const DateTile: React.FC<{ iso: string | null; tone: 'event' | 'serve' }> = ({ i
   );
 };
 
+function EventFlyer({ src, title }: { src: string; title: string }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const alt = `Flyer for ${title}`;
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`Enlarge flyer for ${title}`}
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          event.stopPropagation();
+          dialogRef.current?.showModal();
+        }}
+        className="group relative block w-full cursor-zoom-in bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy"
+      >
+        <img src={src} alt="" className="block h-auto max-h-[min(46dvh,24rem)] w-full object-contain" loading="lazy" />
+        <span className="absolute bottom-2 right-2 rounded-lg bg-black/65 p-2 text-white group-hover:bg-black/85" aria-hidden>
+          <Maximize2 size={16} />
+        </span>
+      </button>
+      <dialog
+        ref={dialogRef}
+        aria-label={alt}
+        className="fixed inset-0 m-auto max-h-[92dvh] max-w-[94vw] overflow-auto rounded-xl bg-[#101814] p-0 text-white backdrop:bg-black/80"
+        onClick={(event) => {
+          event.stopPropagation();
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <div className="flex justify-end p-1">
+          <button
+            type="button"
+            autoFocus
+            aria-label="Close flyer"
+            onClick={() => dialogRef.current?.close()}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset"
+          >
+            <X size={22} aria-hidden />
+          </button>
+        </div>
+        <img src={src} alt={alt} className="block h-auto max-h-[calc(92dvh-3.25rem)] w-auto max-w-full object-contain" loading="lazy" />
+      </dialog>
+    </>
+  );
+}
+
 const EventCardBody: React.FC<{
   card: ChatEventCard;
   onGoing: (card: ChatEventCard, going: boolean) => Promise<void>;
@@ -63,7 +110,7 @@ const EventCardBody: React.FC<{
   };
   return (
     <div className={shell}>
-      {card.imageUrl ? <img src={card.imageUrl} alt="" className="w-full h-32 object-cover" loading="lazy" /> : null}
+      {card.imageUrl ? <EventFlyer src={card.imageUrl} title={card.title} /> : null}
       <div className="p-3 space-y-3">
         <div className="flex gap-3">
           <DateTile iso={card.startsAt} tone="event" />
