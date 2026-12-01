@@ -87,10 +87,14 @@ describe('Guest Lobby (Nov 28 evening)', () => {
     assert.deepEqual(Object.keys(rooms.rooms[0]).sort(), ['count', 'id', 'key', 'live', 'name']);
     assert.equal(lobbyUpstreamBody('ka-link-lobby-join', { channelId: ID, guestCode: 'abc', name: 'P', phone: '1' }).guestCode, 'abc');
   });
-  it('Guest Lobby tile in Prayer Gatherings and the public /guest page', () => {
+  it('prayer calls share room-specific invitations on WhatsApp and retain the public /guest page', () => {
     const chat = read('pages/CommunityChat.tsx');
-    assert.match(chat, /data-prayer-gathering="guest-lobby"/);
-    assert.match(chat, /<GuestLobbySheet/);
+    assert.doesNotMatch(chat, /<GuestLobbySheet/);
+    const sheet = read('components/huddle/HuddleLobbySheet.tsx');
+    assert.match(sheet, /createLobbyInvite\(channelId\)/);
+    assert.match(sheet, /lobbyInviteUrl\(channelId, invite\)/);
+    assert.match(sheet, /https:\/\/wa\.me\/\?text=/);
+    assert.match(sheet, /Share on WhatsApp/);
     const app = read('App.tsx');
     assert.match(app, /path="\/guest"/);
     const page = read('pages/GuestLobbyPage.tsx');

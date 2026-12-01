@@ -53,16 +53,9 @@ export const HuddleLobbySheet: React.FC<{
       setError('Could not copy. Press and hold the link to copy it.');
     }
   };
-  const share = async () => {
-    if (!link) return;
-    const text = `Join us in prayer — ${roomName} (PLCC Ka Link). Tap the link, type your name and phone number, and a moderator will let you in:`;
-    try {
-      if (navigator.share) await navigator.share({ title: 'PLCC prayer room', text, url: link });
-      else await copy();
-    } catch {
-      /* closed the share sheet */
-    }
-  };
+  const whatsappUrl = link
+    ? `https://wa.me/?text=${encodeURIComponent(`You’re invited to ${roomName} on PLCC Ka Link. Open this link to request entry: ${link}`)}`
+    : null;
   const decide = async (id: string, decision: 'admit' | 'deny') => {
     setBusyId(id);
     setError(null);
@@ -95,7 +88,7 @@ export const HuddleLobbySheet: React.FC<{
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0f3d2c] text-[#f1d58a]">
               <DoorOpen size={15} aria-hidden />
             </span>
-            Lobby · visitors
+            Lobby · invitations
           </h2>
           <button type="button" onClick={onClose} aria-label="Close" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full hover:bg-black/5">
             <X size={18} aria-hidden />
@@ -152,20 +145,20 @@ export const HuddleLobbySheet: React.FC<{
         ) : null}
 
         <section className="mt-5 rounded-2xl bg-[#f6f1e6] p-4">
-          <p className="font-extrabold">Invite someone outside PLCC</p>
+          <p className="font-extrabold">Invite to this prayer call</p>
           <p className="mt-1 text-sm text-[#3a4640]">
-            Send this link. They type their name and phone number and wait here until you let them in. They can listen and raise a hand; use “Let them speak” to give them the mic. The link works for 24 hours.
+            Members and guests can use this link to request entry. Admit them here when they arrive. The link works for 24 hours.
           </p>
-          {link ? (
+          {link && whatsappUrl ? (
             <>
               <p className="mt-3 break-all rounded-xl bg-white px-3 py-2 text-xs font-semibold">{link}</p>
-              <div className="mt-2 flex gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" onClick={() => void copy()} className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#d9b86a] bg-white text-sm font-bold">
                   {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? 'Copied' : 'Copy'}
                 </button>
-                <button type="button" onClick={() => void share()} className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0f3d2c] text-sm font-bold text-white">
-                  <Share2 size={16} aria-hidden /> Share
-                </button>
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0f3d2c] px-3 text-sm font-bold text-white">
+                  <Share2 size={16} aria-hidden /> Share on WhatsApp
+                </a>
               </div>
             </>
           ) : (

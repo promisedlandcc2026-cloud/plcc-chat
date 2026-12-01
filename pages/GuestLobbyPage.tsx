@@ -262,7 +262,7 @@ export const GuestLobbyPage: React.FC = () => {
               {rooms === null ? (
                 <p className="mt-2 text-sm text-[#3a4640]">Loading…</p>
               ) : rooms.length === 0 ? (
-                <p className="mt-2 text-sm text-[#3a4640]">No prayer gatherings are open to guests yet.</p>
+                <p className="mt-2 text-sm text-[#3a4640]">Ask the host for an invitation link to the specific prayer call.</p>
               ) : (
                 <ul className="mt-2 space-y-2">
                   {rooms.map((r) => (
