@@ -1,3 +1,4 @@
+import { usesPrayerInvite } from '../../lib/prayerGatherings';
 import { EmojiCatalogDialog } from '../chat/EmojiCatalogDialog';
 import { BackToAwcOne } from '../ui/BackToAwcOne';
 import { HuddlePersonAvatar } from '../huddle/HuddlePersonAvatar';
@@ -656,8 +657,18 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   const ingestReactionRef = useRef<(rxn: HuddleReactionEvent) => void>(() => {});
   const reactionTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
+  const useRoomInvitation = usesPrayerInvite(channelName) || usesPrayerInvite(title);
+  const canShareHuddle = !prayerWatch && (!useRoomInvitation || (canModerate && conn === 'connected'));
+
   /** Share a one-tap join link for this huddle (native share sheet, else copy). */
   const shareHuddle = useCallback(async () => {
+    if (useRoomInvitation) {
+      if (canModerate && conn === 'connected') {
+        setMoreOpen(false);
+        setLobbyOpen(true);
+      }
+      return;
+    }
     // One link for both apps: the Vault's share page shows the WhatsApp card and opens
     // the Vault for signed-in staff, Tribes for everyone else — same live call.
     const url = `${VAULT_PUBLIC_ORIGIN}/api/share-huddle?channel=${encodeURIComponent(channelId)}`;
@@ -681,7 +692,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     } catch {
       window.prompt('Copy this link to share the Ka Link:', url);
     }
-  }, [channelId, channelName, title]);
+  }, [canModerate, channelId, channelName, conn, title, useRoomInvitation]);
 
   const roomRef = useRef<Room | null>(null);
   const audioElsRef = useRef<Map<string, HTMLAudioElement>>(new Map());
@@ -3799,9 +3810,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                               >
                                 <Gauge size={20} aria-hidden /> <span>{dataSaver ? 'Data Saver on' : 'Data Saver off'}</span>
                               </button>
-                              {!prayerWatch ? (
+                              {canShareHuddle ? (
                                 <button type="button" className="pr-more-item" onClick={() => void shareHuddle()}>
-                                  <Share2 size={20} aria-hidden /> <span>{shareDone || 'Share link'}</span>
+                                  <Share2 size={20} aria-hidden /> <span>{shareDone || (useRoomInvitation ? 'Invite to call' : 'Share link')}</span>
                                 </button>
                               ) : null}
                             </div>
@@ -4387,9 +4398,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
             attendanceCount={inCount || tiles.length}
             tabs={prayerWatch ? ['chat'] : ['hands', 'chat']}
             action={
-              prayerWatch
-                ? undefined
-                : { label: 'Share', Icon: Share2, onClick: () => void shareHuddle(), doneLabel: shareDone }
+              canShareHuddle
+                ? { label: useRoomInvitation ? 'Invite' : 'Share', Icon: Share2, onClick: () => void shareHuddle(), doneLabel: shareDone }
+                : undefined
             }
           />
           {captionsOn && !prayerWatch ? (

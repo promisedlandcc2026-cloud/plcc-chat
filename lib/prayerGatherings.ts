@@ -29,6 +29,14 @@ export function normalizeRoomName(name: string | null | undefined): string {
     .trim();
 }
 
+/** Prayer channels use room invitations instead of ordinary chat links. */
+export function usesPrayerInvite(name: string | null | undefined): boolean {
+  if (!name || name.startsWith('DM_')) return false;
+  const normalized = normalizeRoomName(name);
+  return /intercess/i.test(name) || PRAYER_GATHERINGS.some((gathering) =>
+    [gathering.name, ...gathering.aliases].some((label) => normalizeRoomName(label) === normalized));
+}
+
 type RoomLike = { id: string; name: string };
 
 /**
