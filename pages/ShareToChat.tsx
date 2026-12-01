@@ -67,7 +67,7 @@ const ShareCard: React.FC = () => {
   const Icon = kind === 'event' ? CalendarDays : HandHeart;
 
   return (
-    <main className="flex-1 w-full max-w-[500px] mx-auto px-5 pt-6 pb-10 flex flex-col gap-4">
+    <main className="kl-light flex-1 w-full max-w-[500px] mx-auto px-5 pt-6 pb-10 flex flex-col gap-4">
       <h1 className="text-2xl font-bold text-[#1A1A1A]">Share to PLCC Ka Link</h1>
 
       {!valid ? (
