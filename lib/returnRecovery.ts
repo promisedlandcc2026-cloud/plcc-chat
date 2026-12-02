@@ -9,8 +9,7 @@
  * On return we now do what a rejoin does, without hanging up:
  *  - rebuild the audio players with fresh elements,
  *  - after a longer absence, re-subscribe every voice (fresh media from LiveKit),
- *  - on iPhones/iPads, ask for one tap (any tap on the screen counts) — Apple
- *    only lets a web app use the speaker again after a touch.
+ *  - on phones and tablets, ask for a tap to restore playback after switching apps.
  */
 
 /** Shorter than this (a notification pull-down) and nothing is rebuilt. */
@@ -34,7 +33,7 @@ export type ReturnPlan = {
   rebuild: boolean;
   /** Re-subscribe every unmuted voice (off → on). */
   resubscribe: boolean;
-  /** Show "Tap to hear the prayer" (any tap fixes it). */
+  /** Ask the member to tap to restore sound. */
   askTap: boolean;
 };
 
@@ -56,7 +55,7 @@ export function returnPlan(
     reconnect,
     rebuild: true,
     resubscribe: awayMs >= RETURN_RESUBSCRIBE_AWAY_MS,
-    askTap: appleMobile,
+    askTap: phone || appleMobile,
   };
 }
 

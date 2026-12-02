@@ -42,7 +42,9 @@ describe('Store app shell', () => {
 
   it('the call screen starts and stops the background call', () => {
     const src = read('components/community/ConnectVoiceHuddle.tsx');
-    assert.match(src, /void startNativeCall\(title\);\s*return \(\) => \{\s*void stopNativeCall\(\);/);
+    assert.match(src, /if \(!nativeCallLive\) return;\s*void startNativeCall\(title\);/);
+    assert.match(src, /if \(document.visibilityState === 'visible'\) void startNativeCall\(title\);/);
+    assert.match(src, /removeEventListener\('visibilitychange', refreshNativeCallOnReturn\);\s*void stopNativeCall\(\);/);
     assert.match(read('lib/nativeShell.ts'), /registerPlugin<KaLinkCallPlugin>\('KaLinkCall'\)/);
   });
 

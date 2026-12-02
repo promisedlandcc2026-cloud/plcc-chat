@@ -60,6 +60,9 @@ describe('back from another app', () => {
     const now = 1_000_000;
     assert.equal(returnPlan(3_000, true, { phone: true, now }).reconnect, false, 'a quick glance only rebuilds');
     assert.equal(returnPlan(6_000, false, { phone: true, now }).reconnect, true, 'Android phone after WhatsApp');
+    assert.equal(returnPlan(800, false, { phone: true, now }).askTap, false, 'short Android absence skips recovery');
+    assert.equal(returnPlan(4_000, false, { phone: true, now }).askTap, true, 'Android gets the tap without reconnecting');
+    assert.equal(returnPlan(6_000, false, { phone: true, now }).askTap, true, 'Android gets the tap after reconnecting');
     assert.equal(returnPlan(6_000, true, { phone: true, now }).askTap, true, 'iPad still gets the tap');
     assert.equal(returnPlan(60_000, false, { phone: false, now }).reconnect, false, 'computers only rebuild');
     assert.equal(returnPlan(9_000, false, { phone: true, lastReconnectAt: now - 30_000, now }).reconnect, false, 'not twice in a minute');
