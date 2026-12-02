@@ -517,6 +517,10 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   const [micEnabled, setMicEnabled] = useState(false);
   const [micBusy, setMicBusy] = useState(false);
   const micOperation = useRef<Room | null>(null);
+  const [browserMicPermission, setBrowserMicPermission] = useState<PermissionState | 'unknown'>('unknown');
+  const [micPermissionBusy, setMicPermissionBusy] = useState(false);
+  const micPermissionRequest = useRef(false);
+  const micHelpPermissionOnly = useRef(false);
   const [camEnabled, setCamEnabled] = useState(false);
   /** Phase 5 Data Saver: skip downloading other people's camera video (on by default). */
   const [dataSaver, setDataSaverState] = useState<boolean>(() => readDataSaver());
@@ -2161,7 +2165,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
         // Do for them what fixed it by hand: leave this connection and join again.
         lastReturnReconnectRef.current = Date.now();
         logActivity('huddle_auto_rejoin', { reason: 'returned_reconnect', outageSec: Math.round(awayMs / 1000), keepAwake: keepAwakeRef.current });
-        setNotice('Welcome back — reconnecting your sound…');
+        setNotice('Welcome back — reconnecting your call audio…');
         window.setTimeout(() => setNotice((cur) => (cur?.startsWith('Welcome back') ? null : cur)), 6_000);
         // A little spread so a whole room coming back from WhatsApp doesn't ask at once.
         await new Promise((r) => window.setTimeout(r, Math.round(Math.random() * 1_200)));
@@ -2244,7 +2248,12 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   useEffect(() => {
     if (!nativeCallLive) return;
     void startNativeCall(title);
+    const refreshNativeCallOnReturn = () => {
+      if (document.visibilityState === 'visible') void startNativeCall(title);
+    };
+    document.addEventListener('visibilitychange', refreshNativeCallOnReturn);
     return () => {
+      document.removeEventListener('visibilitychange', refreshNativeCallOnReturn);
       void stopNativeCall();
     };
   }, [nativeCallLive, title]);
@@ -2331,6 +2340,56 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     }
   }, [canModerate, channelId, disconnectRoom, ending, onClose]);
 
+  useEffect(() => {
+    if (conn !== 'connected') return;
+    let active = true;
+    let permission: PermissionStatus | undefined;
+    const syncPermission = () => {
+      if (active && permission) setBrowserMicPermission(permission.state);
+    };
+    void navigator.permissions?.query({ name: 'microphone' as PermissionName }).then((result) => {
+      if (!active) return;
+      permission = result;
+      syncPermission();
+      result.addEventListener('change', syncPermission);
+    }).catch(() => {
+      // Some browsers cannot query microphone permission. The button still works.
+    });
+    return () => {
+      active = false;
+      permission?.removeEventListener('change', syncPermission);
+    };
+  }, [conn]);
+
+  const allowMicrophone = async () => {
+    const room = roomRef.current;
+    if (!room || room.state !== ConnectionState.Connected || micOperation.current ||
+        micPermissionRequest.current || room.localParticipant.isMicrophoneEnabled) return;
+
+    micPermissionRequest.current = true;
+    setMicPermissionBusy(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      for (const track of stream.getTracks()) track.stop();
+      if (!mountedRef.current || roomRef.current !== room) return;
+      setBrowserMicPermission('granted');
+      setMicHelp(null);
+      setNotice('Microphone is allowed. Tap Unmute when you are ready to talk.');
+    } catch (error) {
+      if (!mountedRef.current || roomRef.current !== room) return;
+      const failure = huddleMicrophoneFailure(error);
+      setNotice(failure.message);
+      if (failure.reason === 'permission_denied') {
+        setBrowserMicPermission('denied');
+        micHelpPermissionOnly.current = true;
+        setMicHelp(micBlockedHelp(navigator.userAgent, isRunningInstalled()));
+      }
+    } finally {
+      micPermissionRequest.current = false;
+      if (mountedRef.current) setMicPermissionBusy(false);
+    }
+  };
+
   const toggleMic = useCallback(async () => {
     const room = roomRef.current;
     if (!room) {
@@ -2341,7 +2400,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
       setNotice('Ka Link is reconnecting. Tap Unmute once you’re back in the room.');
       return;
     }
-    if (micOperation.current === room) return;
+    if (micOperation.current === room || micPermissionRequest.current) return;
 
     const next = !room.localParticipant.isMicrophoneEnabled;
     if (next && listenOnly) {
@@ -2385,6 +2444,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
       setMicEnabled(next);
       micEnabledRef.current = next;
       if (next) {
+        setBrowserMicPermission('granted');
         setHostMuteNotice(null);
         setMicHelp(null);
         micInterruptedRef.current = false;
@@ -2405,6 +2465,8 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           const failure = huddleMicrophoneFailure(micError);
           setHostMuteNotice(failure.message);
           if (failure.reason === 'permission_denied') {
+            setBrowserMicPermission('denied');
+            micHelpPermissionOnly.current = false;
             // The phone itself blocks the mic: show the steps, and let moderators see why.
             setMicHelp(micBlockedHelp(navigator.userAgent, isRunningInstalled()));
             if (!parseMicBlocked(room.localParticipant.metadata)) {
@@ -3036,7 +3098,8 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           help={micHelp}
           onRetry={() => {
             setMicHelp(null);
-            if (!micEnabledRef.current) void toggleMic();
+            if (micHelpPermissionOnly.current) void allowMicrophone();
+            else if (!micEnabledRef.current) void toggleMic();
           }}
           onClose={() => setMicHelp(null)}
         />
@@ -3075,6 +3138,26 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   // Full-screen huddle: the approved PLCC prayer-room design (shared with PLCC Sanctum's
   // overflow room via prayer-room.css). The embedded Prayer Watch panel keeps the compact
   // dark layout below.
+  const micPermissionBanner = conn === 'connected' && !micEnabled &&
+    browserMicPermission !== 'granted' && navigator.mediaDevices?.getUserMedia ? (
+      <section aria-label="Microphone access" className="flex w-full flex-wrap items-center justify-between gap-2 rounded-2xl border border-gold/30 bg-black/30 px-3 py-2.5 text-white">
+        <p className="min-w-0 flex-1 text-sm">
+          {browserMicPermission === 'denied'
+            ? 'Microphone access is blocked. Check your browser or phone settings.'
+            : 'Allow microphone access now. You’ll stay muted until you tap Unmute.'}
+        </p>
+        <button
+          type="button"
+          disabled={micPermissionBusy || micBusy}
+          onClick={() => void allowMicrophone()}
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-gold px-4 text-sm font-bold text-burgundy disabled:opacity-60"
+        >
+          {micPermissionBusy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Mic size={16} aria-hidden />}
+          {micPermissionBusy ? 'Asking…' : 'Allow microphone'}
+        </button>
+      </section>
+    ) : null;
+
   if (!embedded) {
     const localTile = tiles.find((t) => t.isLocal);
     // Video is for Pr. Grace, the Ka Link team and moderators (Canaan enforces it too).
@@ -3445,7 +3528,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
               {needSoundTap ? (
                 <button type="button" onClick={() => void enableSound()} className="pr-sound">
                   <Volume2 size={18} aria-hidden />
-                  Tap to hear the prayer
+                  You&apos;re still in the call. Tap to hear again.
                 </button>
               ) : null}
               {soundHelp('px-1 text-white')}
@@ -3620,6 +3703,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
 
                   {connected ? (
                     <>
+                      {micPermissionBanner}
                       {captionsOn ? (
                         <section aria-label="Live captions" className="pr-captions" data-testid="huddle-captions">
                           <div className="mb-1 flex items-center justify-between gap-2">
@@ -4180,7 +4264,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           className="mx-3 sm:mx-4 mt-2 sm:mt-3 flex items-center justify-center gap-2 rounded-2xl bg-gold text-burgundy font-bold text-sm min-h-[44px] sm:min-h-[48px]"
         >
           <Volume2 size={18} aria-hidden />
-          Enable sound
+          You&apos;re still in the call. Tap to hear again.
         </button>
       ) : null}
       {soundHelp('mx-3 sm:mx-4 mt-2 text-white')}
@@ -4402,6 +4486,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                 : undefined
             }
           />
+          {micPermissionBanner}
           {captionsOn ? (
             <section
               aria-label="Live captions"

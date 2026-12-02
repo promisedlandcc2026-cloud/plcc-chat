@@ -35,25 +35,43 @@ export function nativePlatform(): 'ios' | 'android' | 'web' {
   }
 }
 
-let running = false;
+let serviceOperation = Promise.resolve();
+let stopGeneration = 0;
 
-/** A Ka Link is live on this phone: keep it going in the background. */
+/** Start or refresh Android's ongoing call notification. */
 export async function startNativeCall(title: string): Promise<void> {
   if (nativePlatform() !== 'android') return;
-  try {
-    await KaLinkCall.start({ title: title || 'Live Ka Link' });
-    running = true;
-  } catch {
-    /* older app build without the plugin — the call still works in the foreground */
-  }
+  const generation = stopGeneration;
+  const options = { title: title || 'Live Ka Link' };
+
+  serviceOperation = serviceOperation.then(async () => {
+    if (generation !== stopGeneration) return;
+    try {
+      await KaLinkCall.start(options);
+    } catch {
+      // The plugin can be busy while the Android activity resumes.
+      await new Promise<void>((resolve) => setTimeout(resolve, 350));
+      if (generation !== stopGeneration) return;
+      try {
+        await KaLinkCall.start(options);
+      } catch {
+        // Older app builds can still use Ka Link in the foreground.
+      }
+    }
+  });
+  await serviceOperation;
 }
 
 export async function stopNativeCall(): Promise<void> {
-  if (!running || nativePlatform() !== 'android') return;
-  running = false;
-  try {
-    await KaLinkCall.stop();
-  } catch {
-    /* ignore */
-  }
+  if (nativePlatform() !== 'android') return;
+  // Cancel queued retries and stop after any start already sent to Android.
+  stopGeneration += 1;
+  serviceOperation = serviceOperation.then(async () => {
+    try {
+      await KaLinkCall.stop();
+    } catch {
+      // The service may already be stopped or unavailable.
+    }
+  });
+  await serviceOperation;
 }
