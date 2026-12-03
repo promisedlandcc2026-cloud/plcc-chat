@@ -56,7 +56,20 @@ describe('recording UI', () => {
   it('past recordings from the call and the chat room', () => {
     assert.match(huddle, /<HuddleRecordingsSheet/);
     const room = read('pages/CommunityChatRoom.tsx');
-    assert.match(room, /validChannel && !isDm \? \([\s\S]*?data-testid="room-recordings-chip"/);
-    assert.doesNotMatch(room, /recordingCount|listHuddleRecordings/);
+    assert.match(room, /RoomRecordingsBanner/);
+    assert.match(room, /validChannel && !isDm/);
+    const banner = read('components/huddle/RoomRecordingsBanner.tsx');
+    assert.match(banner, /listHuddleRecordings/);
+    assert.match(banner, /room-recordings-banner/);
+    assert.match(banner, /room-post-minutes/);
+    assert.match(banner, /Post/);
+  });
+  it('minutes draft helpers exist', () => {
+    const minutes = read('lib/huddleMinutes.ts');
+    assert.match(minutes, /beginMinutesDraft/);
+    assert.match(minutes, /appendMinuteLine/);
+    assert.match(minutes, /formatMinutesMessage/);
+    assert.match(huddle, /beginMinutesDraft/);
+    assert.match(huddle, /appendMinuteLine/);
   });
 });
