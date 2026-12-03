@@ -147,6 +147,11 @@ import {
   type CaptionLanguage,
   type CaptionLine,
 } from '../../lib/huddleCaptions';
+import {
+  appendMinuteLine,
+  beginMinutesDraft,
+  endMinutesDraft,
+} from '../../lib/huddleMinutes';
 
 const CAPTIONS_PREF_KEY = 'plcc_huddle_captions_v1';
 const CAPTION_LANG_KEY = 'plcc_huddle_caption_lang_v1';
@@ -1499,6 +1504,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                 at: Date.now(),
               })
             );
+            if (wire.final && wire.text && roomRef.current?.isRecording) {
+              appendMinuteLine(channelId, { name: displayName(participant), text: wire.text });
+            }
             return;
           }
           // Emoji reactions share the data channel with chat; handle them first.
@@ -1582,7 +1590,12 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
         .on(RoomEvent.RecordingStatusChanged, (recording: boolean) => {
           if (!mountedRef.current) return;
           setIsRecording(recording);
-          if (recording) setNotice('This prayer is being recorded.');
+          if (recording) {
+            setNotice('This prayer is being recorded.');
+            beginMinutesDraft(channelId, channelName || null);
+          } else {
+            endMinutesDraft(channelId);
+          }
         })
         // Phase 2: moderators locked/unlocked mics or changed Bible readers.
         .on(RoomEvent.RoomMetadataChanged, (metadata: string) => {
@@ -1721,6 +1734,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
       }
 
       setIsRecording(Boolean(room.isRecording));
+      if (room.isRecording) beginMinutesDraft(channelId, channelName || null);
       const joinedStage = parseHuddleStageView(room.metadata);
       setHostId(parseHuddleHostId(room.metadata));
       setMyIdentity(room.localParticipant.identity || null);
@@ -2569,6 +2583,10 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           at: Date.now(),
         })
       );
+      if (line.final && line.text && room.isRecording) {
+        const localName = displayName(room.localParticipant) || 'You';
+        appendMinuteLine(channelId, { name: localName, text: line.text });
+      }
     };
     const recognizer = new CaptionRecognizer(
       (line) => {
@@ -2989,13 +3007,19 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     try {
       const on = await setHuddleRecording(channelId, !isRecording);
       setIsRecording(on);
-      setNotice(on ? 'Recording started. Everyone sees the REC sign.' : 'Recording stopped. It will be ready in a few minutes under Recordings.');
+      if (on) {
+        beginMinutesDraft(channelId, channelName || null);
+        setNotice('Recording started. Everyone sees the REC sign. Captions on desktop become the minutes draft.');
+      } else {
+        endMinutesDraft(channelId);
+        setNotice('Recording stopped. It will be ready in a few minutes under Recordings — post Minutes from the room chat.');
+      }
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Could not change the recording.');
     } finally {
       setRecordBusy(false);
     }
-  }, [channelId, isRecording]);
+  }, [channelId, isRecording, channelName]);
 
   const sendReady = useCallback(async () => {
     const room = roomRef.current;

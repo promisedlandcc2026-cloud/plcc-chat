@@ -122,7 +122,7 @@ export function HuddleRecordingsSheet({
             <Loader2 size={16} className="animate-spin" aria-hidden /> Loading…
           </p>
         ) : items.length === 0 ? (
-          <p className="mt-6 text-center text-sm text-gray-500">No recordings yet. A moderator can tap Record during a Ka Link.</p>
+          <p className="mt-6 text-center text-sm text-gray-500">No recordings yet. A moderator can tap Record during a Ka Link. Finished sessions and minutes also appear in this room's chat banner.</p>
         ) : (
           <ul className="mt-4 space-y-2">
             {items.map((rec) => (

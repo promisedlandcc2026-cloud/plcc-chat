@@ -47,7 +47,7 @@ import { dmDisplayName } from '../lib/dmRecents';
 import { useActiveKaLink } from '../context/ActiveKaLinkContext';
 import { useDmCall } from '../context/DmCallContext';
 import { wantsAnswerFromUrl } from '../lib/dmCall';
-import { HuddleRecordingsSheet } from '../components/huddle/HuddleRecordingsSheet';
+import { RoomRecordingsBanner } from '../components/huddle/RoomRecordingsBanner';
 import { fetchDmList, setDmBlocked } from '../lib/communityChatClient';
 import { DmBlockSheet, DmReportSheet } from '../components/chat/DmSafetySheets';
 import { Button } from '../components/ui/Button';
@@ -124,7 +124,6 @@ export const CommunityChatRoomPage: React.FC = () => {
   /** The call itself lives in the app-level Ka Link provider so Back/navigation never hangs up. */
   const { active: activeKaLink, minimized: kaLinkMinimized, openKaLink } = useActiveKaLink();
   const huddleOpen = activeKaLink?.channelId === channelId;
-  const [recordingsOpen, setRecordingsOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const validChannel = UUID_RE.test(channelId);
   /** Arrived from Home "Live Huddles": show a one-tap card (the tap is what lets the mic start). */
@@ -1255,20 +1254,12 @@ export const CommunityChatRoomPage: React.FC = () => {
       ) : null}
 
       {validChannel && !isDm ? (
-        <div className="mb-3 -mt-1">
-          <button
-            type="button"
-            onClick={() => setRecordingsOpen(true)}
-            className="inline-flex items-center gap-2 min-h-[36px] px-3 rounded-full bg-white border border-black/10 text-xs font-bold text-burgundy shadow-sm"
-            data-testid="room-recordings-chip"
-          >
-            <span className="w-2 h-2 rounded-full bg-burgundy" aria-hidden />
-            Recordings
-          </button>
-        </div>
-      ) : null}
-      {recordingsOpen ? (
-        <HuddleRecordingsSheet channelId={channelId} roomName={roomTitle} canDelete={false} onClose={() => setRecordingsOpen(false)} />
+        <RoomRecordingsBanner
+          channelId={channelId}
+          roomName={roomTitle}
+          canModerate={canManage || canDeleteOthers}
+          onMinutesPosted={() => void load()}
+        />
       ) : null}
 
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto no-scrollbar pb-5"><div className="mx-auto w-full max-w-3xl space-y-2.5 pt-2">
