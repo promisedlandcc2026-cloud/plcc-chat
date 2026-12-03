@@ -3,6 +3,8 @@ import { AppCrashBoundary } from '../components/routing/AppCrashBoundary.jsx';
 import React, { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Radio, X } from 'lucide-react';
+import { fetchHuddleStatuses } from '../lib/communityChatClient';
+import { isHuddleChannelLive } from '../lib/communityChatTypes';
 import { useAuth } from './AuthContext';
 import {
   KA_LINK_SESSION_KEY,
@@ -141,6 +143,30 @@ export const ActiveKaLinkProvider: React.FC<{ children: React.ReactNode }> = ({ 
     if (active && !minimized) setMinimizedState(true);
   }, [active, location, minimized]);
 
+  // Dec 3: only offer "Rejoin" while that Ka Link is still going. Checked now and every
+  // minute while the banner shows; if the call ended, the banner goes away for good.
+  useEffect(() => {
+    if (!rejoinOffer || active || !isAuthenticated) return undefined;
+    let alive = true;
+    const check = async () => {
+      try {
+        const byChannel = await fetchHuddleStatuses([rejoinOffer.channelId]);
+        if (alive && !isHuddleChannelLive(byChannel[rejoinOffer.channelId])) {
+          setRejoinOffer(null);
+          writeStoredSession(null);
+        }
+      } catch {
+        /* offline / server busy: keep the offer, try again next minute */
+      }
+    };
+    void check();
+    const timer = window.setInterval(() => void check(), 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [rejoinOffer, active, isAuthenticated]);
+
   // Real sign-out ends the call and forgets it on this device.
   useEffect(() => {
     if (isAuthenticated) return;
@@ -178,7 +204,8 @@ export const ActiveKaLinkProvider: React.FC<{ children: React.ReactNode }> = ({ 
         </Suspense>
         </AppCrashBoundary>
       ) : null}
-      {!active && rejoinOffer && isAuthenticated ? (
+      {/* Dec 3: never on the guest invite page (/visit) — that's for visitors, not a rejoin. */}
+      {!active && rejoinOffer && isAuthenticated && !location.pathname.startsWith('/visit') ? (
         <div className="pr-mini" role="region" aria-label="Rejoin Ka Link">
           <button
             type="button"
