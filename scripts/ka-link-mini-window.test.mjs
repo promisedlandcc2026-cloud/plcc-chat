@@ -28,3 +28,16 @@ describe('Ka Link mini window', () => {
     assert.match(huddle, /data-testid="ka-link-mini-window"/);
   });
 });
+
+describe('Ka Link mini window with Minimize', () => {
+  it('Minimize also floats the mini window', () => {
+    assert.match(huddle, /setMinimized\(true\);[\s\S]{0,200}miniWindow\.open\(\)/);
+  });
+  it('shows in the minimized bar too (was blank)', () => {
+    const min = huddle.slice(huddle.indexOf('    if (minimized) {\n      return ('));
+    assert.match(min.slice(0, 200), /\{miniWindowPortal\}/);
+  });
+  it('Back brings the full call back', () => {
+    assert.match(huddle, /miniWindow\.close\(\);\s*setMinimized\(false\);/);
+  });
+});

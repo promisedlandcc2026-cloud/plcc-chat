@@ -3373,10 +3373,45 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
       </div>
     );
 
+    // Dec 3: the floating mini window (Chrome / Edge) shows in both the full call and the
+    // minimized bar — before, minimizing left it blank.
+    const miniWindowPortal =
+      connected && miniWindow.pipWindow ? (
+          <KaLinkMiniWindow
+            pipWindow={miniWindow.pipWindow}
+            title={title || channelName || 'Live Ka Link'}
+            status={statusText}
+            speakingNow={speakingNow}
+            peopleCount={peopleCount}
+            recording={isRecording}
+            micEnabled={micEnabled}
+            micLocked={listenOnly}
+            micBusy={micBusy}
+            handRaised={Boolean(localTile?.handRaised)}
+            showHand={!prayerWatch}
+            onToggleMic={() => void toggleMic()}
+            onToggleHand={() => void toggleHand()}
+            onBack={() => {
+              miniWindow.close();
+              setMinimized(false);
+              try {
+                window.focus();
+              } catch {
+                /* the browser keeps focus where it is */
+              }
+            }}
+            onLeave={() => {
+              miniWindow.close();
+              void leave();
+            }}
+          />
+      ) : null;
+
     // Minimized: a small floating bar; the chat underneath stays usable and the call keeps going.
     if (minimized) {
       return (
         <>
+        {miniWindowPortal}
         {conductOverlays}
         <div className="pr-mini" role="region" aria-label="Live Ka Link (minimized)">
           <button type="button" onClick={() => setMinimized(false)} className="pr-mini-main" aria-label={`Return to call: ${title}`}>
@@ -3423,35 +3458,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
 
     return (
       <div className={`${shellClass} pr-shell overflow-hidden`} role="dialog" aria-modal aria-label="Live Ka Link">
-        {connected && miniWindow.pipWindow ? (
-          <KaLinkMiniWindow
-            pipWindow={miniWindow.pipWindow}
-            title={title || channelName || 'Live Ka Link'}
-            status={statusText}
-            speakingNow={speakingNow}
-            peopleCount={peopleCount}
-            recording={isRecording}
-            micEnabled={micEnabled}
-            micLocked={listenOnly}
-            micBusy={micBusy}
-            handRaised={Boolean(localTile?.handRaised)}
-            showHand={!prayerWatch}
-            onToggleMic={() => void toggleMic()}
-            onToggleHand={() => void toggleHand()}
-            onBack={() => {
-              miniWindow.close();
-              try {
-                window.focus();
-              } catch {
-                /* the browser keeps focus where it is */
-              }
-            }}
-            onLeave={() => {
-              miniWindow.close();
-              void leave();
-            }}
-          />
-        ) : null}
+        {miniWindowPortal}
         {connected && activeReactions.length > 0 ? (
           <div
             className="pointer-events-none absolute right-3 bottom-24 z-40 flex max-w-[min(14rem,46%)] flex-col-reverse items-end gap-1.5"
@@ -3499,7 +3506,16 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                 <CircleHelp size={22} aria-hidden />
               </button>
               {connected || conn === 'reconnecting' ? (
-                <button type="button" onClick={() => setMinimized(true)} className="pr-icon-btn" aria-label="Minimize — keep praying and use the chat">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinimized(true);
+                    // Dec 3: also float the mini window, so it stays on top over other tabs (Chrome / Edge).
+                    if (connected && miniWindow.supported && !miniWindow.pipWindow) void miniWindow.open();
+                  }}
+                  className="pr-icon-btn"
+                  aria-label="Minimize — keep praying; floats over other tabs when supported"
+                >
                   <Minimize2 size={20} aria-hidden />
                   <span className="pr-desktop-only">Minimize</span>
                 </button>
