@@ -145,9 +145,9 @@ export const HuddleLobbySheet: React.FC<{
         ) : null}
 
         <section className="mt-5 rounded-2xl bg-[#f6f1e6] p-4">
-          <p className="font-extrabold">Invite to this prayer call</p>
+          <p className="font-extrabold">Guest link for visitors</p>
           <p className="mt-1 text-sm text-[#3a4640]">
-            Members and guests can use this link to request entry. Admit them here when they arrive. The link works for 24 hours.
+            Visitors from outside PLCC use this link to request entry. Admit them here when they arrive. The link works for 24 hours. PLCC members: use Invite link instead — it takes them straight into the call.
           </p>
           {link && whatsappUrl ? (
             <>

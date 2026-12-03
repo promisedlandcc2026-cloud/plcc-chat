@@ -51,8 +51,9 @@ describe('lobby screens', () => {
     assert.match(huddle, /<HuddleLobbySheet/);
     assert.match(huddle, /fetchLobbyWaiting\(channelId\)/);
   });
-  it('the prayer call Share action opens the lobby before the chat-link path', () => {
-    assert.match(huddle, /if \(useRoomInvitation\) \{[\s\S]{0,240}setLobbyOpen\(true\);[\s\S]{0,60}return;/);
+  it('the prayer call Invite shares the member link; the Lobby keeps the guest link (Dec 3)', () => {
+    assert.match(huddle, /if \(useRoomInvitation\) \{[\s\S]{0,300}url = kaLinkJoinUrl\(channelId\);/);
+    assert.match(huddle, /data-testid="ka-link-lobby-open"/);
     assert.match(huddle, /canShareHuddle = .*canModerate/);
   });
   it('Let them speak gives a visitor the mic directly', () => {
