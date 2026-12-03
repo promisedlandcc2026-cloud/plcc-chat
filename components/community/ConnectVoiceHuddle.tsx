@@ -1371,6 +1371,21 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           onChange();
         })
         .on(RoomEvent.ParticipantMetadataChanged, onChange)
+        // Dec 3: Canaan flipped someone's Mod / Bible Reader switch mid-call. Update their
+        // badge, and if it's us, turn our own moderator tools on or off to match.
+        .on(RoomEvent.ParticipantAttributesChanged, (changed: Record<string, string>, participant: Participant) => {
+          if (participant?.isLocal && 'plcc.role' in (changed || {})) {
+            const nowMod = changed['plcc.role'] === 'moderator';
+            if (nowMod !== canModerateRef.current) {
+              setCanModerate(nowMod);
+              setNotice(nowMod ? 'You are now a moderator in this Ka Link.' : 'Your moderator rights were removed.');
+            }
+          }
+          if (participant?.isLocal && changed?.['plcc.team'] === 'reader') {
+            setNotice('You are now a Bible Reader. You can unmute to read.');
+          }
+          onChange();
+        })
         .on(RoomEvent.ActiveSpeakersChanged, onChange)
         .on(RoomEvent.TrackMuted, (pub: TrackPublication, participant) => {
           if (participant?.isLocal && pub.source === Track.Source.Microphone) {
@@ -3509,7 +3524,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                                 setActiveTab('attendance');
                               }
                             }}
-                            aria-label={`${tile.name}${tile.isLocal ? ' (you)' : ''}${tile.badge ? `, ${tile.badge.toLowerCase()}` : tile.moderator ? ', moderator' : ''}${pos ? `, hand raised number ${pos}` : ''}${tile.micOn ? ', mic on' : ', muted'}${tile.away ? `, ${awayLabel(tile.away).toLowerCase()}` : tile.signal !== 'ok' ? `, ${signalLabel(tile.signal).toLowerCase()}` : ''}`}
+                            aria-label={`${tile.name}${tile.isLocal ? ' (you)' : ''}${tile.badge ? `, ${tile.badge.toLowerCase()}` : tile.moderator ? ', moderator' : ''}${tile.reader ? ', bible reader' : ''}${pos ? `, hand raised number ${pos}` : ''}${tile.micOn ? ', mic on' : ', muted'}${tile.away ? `, ${awayLabel(tile.away).toLowerCase()}` : tile.signal !== 'ok' ? `, ${signalLabel(tile.signal).toLowerCase()}` : ''}`}
                           >
                             <span className={`pr-avatar ${tile.speaking && tile.micOn ? 'is-speaking' : ''} ${tile.moderator ? 'is-mod' : ''}`}>
                               {initials(tile.name)}
@@ -4061,10 +4076,12 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                             <span className="pr-role is-mod"><Crown size={12} aria-hidden /> {tile.badge}</span>
                           ) : tile.moderator ? (
                             <span className="pr-role is-mod"><Crown size={12} aria-hidden /> Mod</span>
-                          ) : tile.reader ? (
-                            <span className="pr-role is-reader"><BookOpen size={12} aria-hidden /> Reader</span>
                           ) : tile.team === 'leader' ? (
                             <span className="pr-role is-reader"><HandHeart size={12} aria-hidden /> Leader</span>
+                          ) : null}
+                          {/* Dec 3: a Bible Reader shows Reader too, even when they're also a Mod or titled. */}
+                          {tile.reader && !(tile.speaking && tile.micOn) ? (
+                            <span className="pr-role is-reader" data-testid="ka-link-reader-badge"><BookOpen size={12} aria-hidden /> Reader</span>
                           ) : null}
                           {tile.askedToSpeak && !tile.micOn && !tile.micBlocked ? (
                             <span className="pr-role is-reader" data-testid="ka-link-asked-badge"><Mic size={12} aria-hidden /> Can speak · waiting</span>
