@@ -141,7 +141,12 @@
 
 /* Stage: orb, status */
 .pr-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; text-align: center; padding: 0.25rem 0; }
-.pr-stage.is-sharing { flex-shrink: 0; }
+.pr-stage.is-sharing { flex-shrink: 0; width: 100%; justify-content: flex-start; }
+/* Dec 3: small mic under a shared screen (replaces the big circle while someone presents). */
+.pr-share-mic { display: inline-flex; align-items: center; gap: 0.6rem; max-width: 100%; padding: 0.3rem 0.9rem 0.3rem 0.3rem; border-radius: 999px; background: rgba(0,0,0,0.35); border: 1px solid rgba(201,163,90,0.35); color: #f1d58a; font-size: 0.85rem; font-weight: 700; }
+.pr-share-mic-btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: #1d372c; border: 2px solid #c9a35a; color: #f1d58a; }
+.pr-share-mic-btn.is-open { background: #c9a35a; color: #12231c; }
+.pr-share-mic-btn:disabled { opacity: 0.55; }
 .pr-orb-row { display: flex; align-items: center; justify-content: center; gap: clamp(0.4rem, 2.5vw, 1.5rem); }
 .pr-wave { display: flex; align-items: center; gap: 5px; height: clamp(44px, 9vh, 80px); }
 .pr-wave.is-left { flex-direction: row-reverse; }

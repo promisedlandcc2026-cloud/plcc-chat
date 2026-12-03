@@ -402,12 +402,13 @@ function ScreenShareStage({ participant, sharer }: { participant: Participant; s
   const videoRef = useRef<HTMLVideoElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
 
+  const pub = participant.getTrackPublication(Track.Source.ScreenShare);
+  const track = pub?.track;
+  const trackKey = track ? `${pub?.trackSid}:${track.sid || 'local'}` : '';
+
   useEffect(() => {
     const el = videoRef.current;
-    if (!el) return undefined;
-    const pub = participant.getTrackPublication(Track.Source.ScreenShare);
-    const track = pub?.track;
-    if (!track) return undefined;
+    if (!el || !track) return undefined;
     track.attach(el);
     el.muted = true; // the shared tab's sound plays through its own audio element
     return () => {
@@ -417,7 +418,8 @@ function ScreenShareStage({ participant, sharer }: { participant: Participant; s
         /* already gone */
       }
     };
-  }, [participant, sharer.identity]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [participant, sharer.identity, trackKey]);
 
   const label = sharer.isLocal ? 'You are sharing your screen' : `${sharer.name} is sharing their screen`;
 
@@ -446,8 +448,11 @@ function ScreenShareStage({ participant, sharer }: { participant: Participant; s
           <Maximize2 size={16} aria-hidden />
         </button>
       </div>
-      <div ref={frameRef} className="aspect-video w-full bg-black flex items-center justify-center">
+      <div ref={frameRef} className="relative aspect-video w-full bg-black flex items-center justify-center">
         <video ref={videoRef} className="h-full w-full object-contain" playsInline muted autoPlay />
+        {!track ? (
+          <p className="absolute text-sm font-bold text-white/70" data-testid="huddle-screen-loading">Loading the shared screen…</p>
+        ) : null}
       </div>
     </section>
   );
@@ -939,9 +944,21 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     setHiddenVideos(hidden);
     const sorted = sortTilesRaisedFirst(next);
     setTiles(sorted);
+    // Dec 3: a remote screen counts as shared as soon as it's published, so the big mic
+    // circle makes way at once (on mobile data the video can take a while to arrive).
     const isSharing = (p: Participant) => {
       const pub = p.getTrackPublication(Track.Source.ScreenShare);
-      return Boolean(pub?.track && !pub.isMuted);
+      if (!pub || pub.isMuted) return false;
+      if (p.isLocal) return Boolean(pub.track);
+      const remotePub = pub as RemoteTrackPublication;
+      if (!remotePub.isDesired) {
+        try {
+          remotePub.setSubscribed(true);
+        } catch {
+          /* track went away */
+        }
+      }
+      return true;
     };
     const remoteSharer = remotes.find(isSharing);
     if (remoteSharer) {
@@ -3638,7 +3655,25 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                       </button>
                     ) : null}
                     {sharer && screenShareParticipant ? (
-                      <ScreenShareStage participant={screenShareParticipant} sharer={sharer} />
+                      <>
+                        <ScreenShareStage participant={screenShareParticipant} sharer={sharer} />
+                        {/* Dec 3: the big mic circle steps aside for the shared screen; a small mic stays. */}
+                        {connected ? (
+                          <div className="pr-share-mic" data-testid="huddle-share-mic">
+                            <button
+                              type="button"
+                              onClick={() => (listenOnly || micBusy ? undefined : void toggleMic())}
+                              className={`pr-share-mic-btn ${micEnabled && !listenOnly ? 'is-open' : ''}`}
+                              aria-label={listenOnly ? 'Listening only' : micEnabled ? 'Mute microphone' : 'Unmute microphone'}
+                              aria-pressed={micEnabled}
+                              disabled={listenOnly}
+                            >
+                              {micEnabled && !listenOnly ? <Mic size={18} aria-hidden /> : <MicOff size={18} aria-hidden />}
+                            </button>
+                            <span className="truncate">{statusText}</span>
+                          </div>
+                        ) : null}
+                      </>
                     ) : (
                       <>
                         {connected && anyVideo ? (
