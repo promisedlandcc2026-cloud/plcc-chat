@@ -29,7 +29,8 @@ describe('Ka Link warn / block', () => {
     assert.match(call, /topic === HUDDLE_CONDUCT_TOPIC/);
     // handled before the "no participant" early return (Canaan sends it, not a person)
     assert.ok(call.indexOf('topic === HUDDLE_CONDUCT_TOPIC') < call.indexOf("if (!mountedRef.current || !participant) return;"));
-    assert.equal((call.match(/\{conductOverlays\}/g) || []).length, 3);
+    // Dec 3: 4 layouts (full, minimized bar, minimized with the floating mini window, embedded).
+    assert.equal((call.match(/\{conductOverlays\}/g) || []).length, 4);
   });
 
   it('chat: moderators can warn or block a sender; blocked members see why', () => {

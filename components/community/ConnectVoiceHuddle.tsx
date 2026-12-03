@@ -3409,9 +3409,18 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
 
     // Minimized: a small floating bar; the chat underneath stays usable and the call keeps going.
     if (minimized) {
+      // Dec 3 (idea from the user's zip): when the floating mini window is open it's the only
+      // set of controls — the in-page bar hides. Close the floating window and the bar returns.
+      if (miniWindowPortal) {
+        return (
+          <>
+            {miniWindowPortal}
+            {conductOverlays}
+          </>
+        );
+      }
       return (
         <>
-        {miniWindowPortal}
         {conductOverlays}
         <div className="pr-mini" role="region" aria-label="Live Ka Link (minimized)">
           <button type="button" onClick={() => setMinimized(false)} className="pr-mini-main" aria-label={`Return to call: ${title}`}>
