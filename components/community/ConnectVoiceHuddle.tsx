@@ -25,6 +25,7 @@ import {
   CircleHelp,
   CircleDot,
   Disc,
+  PictureInPicture2,
   Crown,
   HandHeart,
   Headphones,
@@ -231,6 +232,7 @@ import { HuddlePeoplePanel } from '../huddle/HuddlePeoplePanel';
 import { HuddleTabSheet } from '../huddle/HuddleTabSheet';
 import { VAULT_PUBLIC_ORIGIN } from '../../lib/staffVaultAccess';
 import { kaLinkJoinUrl } from '../../lib/liveHuddles';
+import { KaLinkMiniWindow, useKaLinkMiniWindow } from '../huddle/KaLinkMiniWindow';
 import {
   canControlHuddleMusic,
   clampHuddleMusicVolume,
@@ -2308,6 +2310,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     };
   }, [nativeCallLive, title]);
 
+  // Dec 3: Spotify-style mini window when the member switches tab (Chrome / Edge on computers).
+  const miniWindow = useKaLinkMiniWindow(conn === 'connected' && !embedded);
+
   // Lock screen / notification controls while in a Ka Link (Android; some iPhones).
   const toggleMicRef = useRef<() => void>(() => undefined);
   const leaveRef = useRef<() => void>(() => undefined);
@@ -3418,6 +3423,35 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
 
     return (
       <div className={`${shellClass} pr-shell overflow-hidden`} role="dialog" aria-modal aria-label="Live Ka Link">
+        {connected && miniWindow.pipWindow ? (
+          <KaLinkMiniWindow
+            pipWindow={miniWindow.pipWindow}
+            title={title || channelName || 'Live Ka Link'}
+            status={statusText}
+            speakingNow={speakingNow}
+            peopleCount={peopleCount}
+            recording={isRecording}
+            micEnabled={micEnabled}
+            micLocked={listenOnly}
+            micBusy={micBusy}
+            handRaised={Boolean(localTile?.handRaised)}
+            showHand={!prayerWatch}
+            onToggleMic={() => void toggleMic()}
+            onToggleHand={() => void toggleHand()}
+            onBack={() => {
+              miniWindow.close();
+              try {
+                window.focus();
+              } catch {
+                /* the browser keeps focus where it is */
+              }
+            }}
+            onLeave={() => {
+              miniWindow.close();
+              void leave();
+            }}
+          />
+        ) : null}
         {connected && activeReactions.length > 0 ? (
           <div
             className="pointer-events-none absolute right-3 bottom-24 z-40 flex max-w-[min(14rem,46%)] flex-col-reverse items-end gap-1.5"
@@ -3961,6 +3995,16 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                               <button type="button" className="pr-more-item" onClick={() => { setMoreOpen(false); setRecordingsOpen(true); }}>
                                 <Disc size={20} aria-hidden /> <span>Recordings</span>
                               </button>
+                              {connected && miniWindow.supported ? (
+                                <button
+                                  type="button"
+                                  className={`pr-more-item ${miniWindow.pipWindow ? 'is-on' : ''}`}
+                                  onClick={() => { setMoreOpen(false); if (miniWindow.pipWindow) miniWindow.close(); else void miniWindow.open(); }}
+                                  data-testid="ka-link-mini-window"
+                                >
+                                  <PictureInPicture2 size={20} aria-hidden /> <span>{miniWindow.pipWindow ? 'Close mini window' : 'Mini window'}</span>
+                                </button>
+                              ) : null}
                               {/* Phase 5: Data Saver — pause other people's video on mobile data. */}
                               <button
                                 type="button"

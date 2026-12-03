@@ -1,0 +1,30 @@
+/**
+ * Dec 3: Spotify-style mini window for a live Ka Link (Document Picture-in-Picture).
+ * Run: node --test scripts/ka-link-mini-window.test.mjs
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const mini = readFileSync(join(root, 'components/huddle/KaLinkMiniWindow.tsx'), 'utf8');
+const huddle = readFileSync(join(root, 'components/community/ConnectVoiceHuddle.tsx'), 'utf8');
+
+describe('Ka Link mini window', () => {
+  it('opens by itself when the member switches tab (Chrome automatic PiP)', () => {
+    assert.match(mini, /setActionHandler\('enterpictureinpicture'/);
+    assert.match(mini, /documentPictureInPicture/);
+  });
+  it('only while connected, and closes when the call ends', () => {
+    assert.match(huddle, /useKaLinkMiniWindow\(conn === 'connected' && !embedded\)/);
+    assert.match(mini, /if \(!active\) close\(\)/);
+  });
+  it('has Mute, Raise hand, Back and Leave', () => {
+    for (const label of ["'Mute'", "'Raise hand'", '"Back to the call"', '"Leave the Ka Link"']) assert.ok(mini.includes(label), label);
+  });
+  it('can be opened from More', () => {
+    assert.match(huddle, /data-testid="ka-link-mini-window"/);
+  });
+});
