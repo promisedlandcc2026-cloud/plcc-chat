@@ -225,6 +225,7 @@ import {
 import { HuddlePeoplePanel } from '../huddle/HuddlePeoplePanel';
 import { HuddleTabSheet } from '../huddle/HuddleTabSheet';
 import { VAULT_PUBLIC_ORIGIN } from '../../lib/staffVaultAccess';
+import { kaLinkJoinUrl } from '../../lib/liveHuddles';
 import {
   canControlHuddleMusic,
   clampHuddleMusicVolume,
@@ -665,18 +666,21 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
 
   /** Share a one-tap join link for this huddle (native share sheet, else copy). */
   const shareHuddle = useCallback(async () => {
-    if (useRoomInvitation) {
-      if (canModerate && conn === 'connected') {
-        setMoreOpen(false);
-        setLobbyOpen(true);
-      }
-      return;
-    }
-    // One link for both apps: the Vault's share page shows the WhatsApp card and opens
-    // the Vault for signed-in staff, Tribes for everyone else — same live call.
-    const url = `${VAULT_PUBLIC_ORIGIN}/api/share-huddle?channel=${encodeURIComponent(channelId)}`;
     const name = title || channelName || 'Live Ka Link';
-    const text = `Join the "${name}" Live Ka Link. Sign in to Tribes or PLCC Canaan, then tap the link. It opens right into the prayer call:`;
+    let url: string;
+    let text: string;
+    if (useRoomInvitation) {
+      // Prayer rooms (Dec 3): a regular member invite that opens Ka Link straight into
+      // the call. Guests from outside PLCC still come in through the Lobby link.
+      if (!canModerate || conn !== 'connected') return;
+      url = kaLinkJoinUrl(channelId);
+      text = `Join "${name}" on PLCC Ka Link. Tap the link to go straight into the prayer call:`;
+    } else {
+      // One link for both apps: the Vault's share page shows the WhatsApp card and opens
+      // the Vault for signed-in staff, Tribes for everyone else — same live call.
+      url = `${VAULT_PUBLIC_ORIGIN}/api/share-huddle?channel=${encodeURIComponent(channelId)}`;
+      text = `Join the "${name}" Live Ka Link. Sign in to Tribes or PLCC Canaan, then tap the link. It opens right into the prayer call:`;
+    }
     const flash = (msg: string) => {
       setShareDone(msg);
       window.setTimeout(() => setShareDone(null), 2000);
@@ -3895,7 +3899,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                               </button>
                               {canShareHuddle ? (
                                 <button type="button" className="pr-more-item" onClick={() => void shareHuddle()}>
-                                  <Share2 size={20} aria-hidden /> <span>{shareDone || (useRoomInvitation ? 'Invite to call' : 'Share link')}</span>
+                                  <Share2 size={20} aria-hidden /> <span>{shareDone || (useRoomInvitation ? 'Invite link' : 'Share link')}</span>
                                 </button>
                               ) : null}
                             </div>
@@ -3905,7 +3909,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                                 <div className="pr-more-grid">
                                   {connected ? (
                                     <button type="button" className="pr-more-item" onClick={() => { setMoreOpen(false); setLobbyOpen(true); }} data-testid="ka-link-lobby-open">
-                                      <DoorOpen size={20} aria-hidden /> <span>Lobby{lobbyWaiting.length ? ` (${lobbyWaiting.length})` : ''} · invite to call</span>
+                                      <DoorOpen size={20} aria-hidden /> <span>Lobby{lobbyWaiting.length ? ` (${lobbyWaiting.length})` : ''} · guest link</span>
                                     </button>
                                   ) : null}
                                   {connected && !prayerWatch ? (
@@ -4637,7 +4641,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
               onClick={() => setLobbyOpen(true)}
               className="w-full min-h-[40px] sm:min-h-[44px] text-xs sm:text-sm font-bold text-[#f1d58a] flex items-center justify-center gap-1.5"
             >
-              <DoorOpen size={15} aria-hidden /> Lobby{lobbyWaiting.length ? ` (${lobbyWaiting.length} waiting)` : ''} · invite to call
+              <DoorOpen size={15} aria-hidden /> Lobby{lobbyWaiting.length ? ` (${lobbyWaiting.length} waiting)` : ''} · guest link
             </button>
           ) : null}
           {canModerate ? (

@@ -32,3 +32,15 @@ export function parseHuddleIntent(search: string): HuddleIntent | null {
   const v = new URLSearchParams(search).get('huddle');
   return v === 'join' || v === 'start' ? v : null;
 }
+
+/**
+ * Member invite link (Dec 3): opens Ka Link and drops a signed-in, approved member
+ * straight into this room's live call (no lobby). Signed-out members sign in first
+ * and come right back. Guests from outside PLCC still use the Lobby invite link.
+ */
+export function kaLinkJoinUrl(
+  channelId: string,
+  origin = typeof window !== 'undefined' ? window.location.origin : ''
+): string {
+  return `${origin}${huddleRoomPath(channelId, 'join')}&openHuddle=1`;
+}
