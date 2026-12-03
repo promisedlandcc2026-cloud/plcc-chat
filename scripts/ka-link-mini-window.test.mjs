@@ -33,9 +33,10 @@ describe('Ka Link mini window with Minimize', () => {
   it('Minimize also floats the mini window', () => {
     assert.match(huddle, /setMinimized\(true\);[\s\S]{0,200}miniWindow\.open\(\)/);
   });
-  it('shows in the minimized bar too (was blank)', () => {
-    const min = huddle.slice(huddle.indexOf('    if (minimized) {\n      return ('));
-    assert.match(min.slice(0, 200), /\{miniWindowPortal\}/);
+  it('while minimized, the floating window replaces the in-page bar (one set of controls)', () => {
+    const min = huddle.slice(huddle.indexOf('    if (minimized) {'));
+    assert.match(min.slice(0, 600), /if \(miniWindowPortal\) \{[\s\S]{0,120}\{miniWindowPortal\}/);
+    assert.match(min, /className="pr-mini" role="region" aria-label="Live Ka Link \(minimized\)"/);
   });
   it('Back brings the full call back', () => {
     assert.match(huddle, /miniWindow\.close\(\);\s*setMinimized\(false\);/);
