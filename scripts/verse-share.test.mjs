@@ -6,7 +6,7 @@ const verse = {
   ref: 'John 1:10–11',
   translation: 'KJV',
   text: 'He was in the world, and the world was made by him, and the world knew him not.',
-  url: 'https://sanctum-live-nine.vercel.app/bible?t=eng_kjv&b=JHN&c=1&v=10-11',
+  url: 'https://www.plccone.org/bible?t=eng_kjv&b=JHN&c=1&v=10-11',
 };
 
 describe('verse share', () => {

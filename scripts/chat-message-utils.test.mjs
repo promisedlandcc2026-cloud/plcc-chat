@@ -63,9 +63,9 @@ describe('@mentions', () => {
 import { safeHref, splitRich } from '../lib/chatMessageUtils.ts';
 describe('links in messages', () => {
   it('makes web links clickable, keeps trailing punctuation as text', () => {
-    assert.deepEqual(splitRich('Join PLCC The Ark: https://plcc-connect.vercel.app/ark/. Amen @Paul'), [
+    assert.deepEqual(splitRich('Join PLCC The Ark: https://tribes.plccone.org/ark/. Amen @Paul'), [
       { kind: 'text', text: 'Join PLCC The Ark: ' },
-      { kind: 'link', text: 'https://plcc-connect.vercel.app/ark/', href: 'https://plcc-connect.vercel.app/ark/' },
+      { kind: 'link', text: 'https://tribes.plccone.org/ark/', href: 'https://tribes.plccone.org/ark/' },
       { kind: 'text', text: '. Amen ' },
       { kind: 'mention', text: '@Paul' },
     ]);
