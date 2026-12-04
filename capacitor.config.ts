@@ -21,7 +21,7 @@ const config: CapacitorConfig = {
     // Sign-in and the church's other apps open inside the app instead of Safari/Chrome.
     allowNavigation: [
       'kalink.plccone.org',
-      'app.plccone.org',
+      'one.plccone.org',
       'tribes.plccone.org',
       // Old addresses keep working (links shared before the Dec 2026 switch to plccone.org).
       'plcc-chat.vercel.app',

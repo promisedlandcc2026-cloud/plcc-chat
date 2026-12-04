@@ -9,7 +9,7 @@
  * @returns {{ ok: true, origin: string } | { ok: false, reason: string }}
  */
 /** PLCC Ka Link always talks to the church's Vault; VAULT_API_ORIGIN only overrides it (e.g. local dev). */
-export const DEFAULT_VAULT_API_ORIGIN = 'https://app.plccone.org';
+export const DEFAULT_VAULT_API_ORIGIN = 'https://one.plccone.org';
 
 export function parseVaultApiOrigin(raw, opts = {}) {
   const allowHttpLocal = opts.allowHttpLocal === true;

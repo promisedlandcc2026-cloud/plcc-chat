@@ -3,7 +3,7 @@
  * Role list mirrors Vault operational roles (not ordinary MEMBER / PARENT / YOUTH).
  */
 
-export const VAULT_PUBLIC_ORIGIN = 'https://app.plccone.org';
+export const VAULT_PUBLIC_ORIGIN = 'https://one.plccone.org';
 
 const VAULT_STAFF_ROLES = new Set([
   'SUPER_ADMIN',

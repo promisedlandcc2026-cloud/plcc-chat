@@ -22,7 +22,7 @@ import chatHandler from '../api/community-chat.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
-const ORIGIN = 'https://app.plccone.org';
+const ORIGIN = 'https://one.plccone.org';
 const CH = '11111111-1111-4111-8111-111111111111';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const PASS = `${b64({ userId: 'u', channelId: CH, exp: Math.floor(Date.now() / 1000) + 3600 })}.c2lnbmF0dXJlLXNpZ25hdHVyZQ`;
