@@ -7,7 +7,7 @@ test('goes straight to the overflow room for a verified source channel', async (
   const payload = {
     available: true,
     hearsJordan: true,
-    joinUrl: 'https://plcc-sanctum.onrender.com/join/morning',
+    joinUrl: 'https://prayer.plccone.org/join/morning',
   };
   t.mock.method(globalThis, 'fetch', async (request) => {
     assert.equal(new URL(request).searchParams.get('jordanChannelId'), channel);
@@ -17,7 +17,7 @@ test('goes straight to the overflow room for a verified source channel', async (
   const available = await findSanctumOverflow(channel);
   assert.equal(available.available, true);
   const direct = new URL(available.joinUrl);
-  assert.equal(direct.origin, 'https://plcc-sanctum.onrender.com');
+  assert.equal(direct.origin, 'https://prayer.plccone.org');
   assert.equal(direct.pathname, '/join/morning');
   assert.equal(direct.searchParams.get('from'), 'jordan');
   assert.equal(direct.searchParams.get('channel'), channel);
@@ -30,10 +30,10 @@ test('goes straight to the overflow room for a verified source channel', async (
 });
 
 test('the move joins automatically and carries the name only in the #fragment', () => {
-  const href = overflowMoveHref('https://plcc-sanctum.onrender.com/join/morning?from=jordan', 'Sheevon Kirabo');
+  const href = overflowMoveHref('https://prayer.plccone.org/join/morning?from=jordan', 'Sheevon Kirabo');
   const url = new URL(href);
   assert.equal(url.searchParams.get('auto'), '1');
   assert.equal(url.searchParams.has('n'), false);
   assert.equal(decodeURIComponent(url.hash.slice(3)), 'Sheevon Kirabo');
-  assert.equal(new URL(overflowMoveHref('https://plcc-sanctum.onrender.com/join/morning', '')).hash, '');
+  assert.equal(new URL(overflowMoveHref('https://prayer.plccone.org/join/morning', '')).hash, '');
 });

@@ -109,8 +109,8 @@ export function diagnosePerson(
       });
       tips.push(
         phone.iOS
-          ? '*Put Ka Link on your home screen.* Open plcc-chat.vercel.app in Safari, tap Share (square with an arrow), then *Add to Home Screen*. Always open Ka Link from that icon.'
-          : '*Install Ka Link.* Open plcc-chat.vercel.app, tap the menu (⋮) and choose *Add to Home screen* or *Install app*. Always open it from that icon.'
+          ? '*Put Ka Link on your home screen.* Open kalink.plccone.org in Safari, tap Share (square with an arrow), then *Add to Home Screen*. Always open Ka Link from that icon.'
+          : '*Install Ka Link.* Open kalink.plccone.org, tap the menu (⋮) and choose *Add to Home screen* or *Install app*. Always open it from that icon.'
       );
     } else if (installed && inBrowser) {
       findings.push({

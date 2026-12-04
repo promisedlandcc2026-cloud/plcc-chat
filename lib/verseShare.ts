@@ -8,12 +8,13 @@
  *
  *   📖 John 1:10–11 · KJV
  *   “He was in the world…”
- *   https://sanctum-live-nine.vercel.app/bible?t=eng_kjv&b=JHN&c=1&v=10-11
+ *   https://plccone.org/bible?t=eng_kjv&b=JHN&c=1&v=10-11
  */
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
-export const SITE_ORIGIN = String(env.VITE_SITE_ORIGIN || 'https://sanctum-live-nine.vercel.app').replace(/\/+$/, '');
-const SITE_HOSTS = new Set([new URL(SITE_ORIGIN).host, 'sanctum-live-nine.vercel.app']);
+export const SITE_ORIGIN = String(env.VITE_SITE_ORIGIN || 'https://plccone.org').replace(/\/+$/, '');
+// Verse links shared before the Dec 2026 switch to plccone.org still count as ours.
+const SITE_HOSTS = new Set([new URL(SITE_ORIGIN).host, 'plccone.org', 'www.plccone.org', 'sanctum-live-nine.vercel.app']);
 export const VERSE_MARK = '📖 ';
 const MAX_TEXT = 1800;
 

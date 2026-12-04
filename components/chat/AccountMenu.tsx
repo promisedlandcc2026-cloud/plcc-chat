@@ -58,7 +58,7 @@ const AlertsRow: React.FC = () => {
       : state.kind === 'needs-install'
         ? 'On iPhone, add PLCC Ka Link to your Home Screen first, then turn this on there.'
         : state.kind === 'blocked'
-          ? 'The browser still reports notifications blocked for this site. In Chrome, open plcc-chat.vercel.app, then tap the icon beside the address → Permissions → Notifications → Allow. Return here and check again.'
+          ? 'The browser still reports notifications blocked for this site. In Chrome, open kalink.plccone.org, then tap the icon beside the address → Permissions → Notifications → Allow. Return here and check again.'
           : state.kind === 'unsupported'
             ? 'This browser cannot register message alerts. Try opening Ka Link directly in Chrome.'
             : state.kind === 'not-set-up'

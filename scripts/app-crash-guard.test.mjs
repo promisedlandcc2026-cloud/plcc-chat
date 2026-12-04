@@ -46,7 +46,7 @@ describe('app crash guard', () => {
   it('crash detail is short and has no links or tokens', async () => {
     const { crashDetail } = await loadCrashDetail();
     const d = crashDetail(
-      new TypeError('Cannot read properties of null (reading "name") at https://plcc-chat.vercel.app/assets/x.js token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcDEF123'),
+      new TypeError('Cannot read properties of null (reading "name") at https://kalink.plccone.org/assets/x.js token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcDEF123'),
       'app',
       '/community/chat'
     );

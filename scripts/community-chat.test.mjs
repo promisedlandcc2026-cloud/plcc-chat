@@ -534,7 +534,7 @@ describe('Jordan: members join, leaders/moderators start', () => {
   });
   it('Prayer Watch opens in Tribes (not a missing local page)', () => {
     const room = readFileSync(join(root, 'pages/CommunityChatRoom.tsx'), 'utf8');
-    assert.ok(room.includes('https://plcc-connect.vercel.app/intercessors'));
+    assert.ok(room.includes('https://tribes.plccone.org/intercessors'));
     assert.equal(room.includes('to="/intercessors"'), false);
   });
   it('Vault "not started" refusals show a clear message on every start path', () => {

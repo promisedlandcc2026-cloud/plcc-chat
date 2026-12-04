@@ -181,7 +181,7 @@ function json(res, status, body) {
 
 /** Tribes (Serve sign-ups). Fixed server-side; never from the browser. */
 function connectApiOrigin() {
-  const raw = String(process.env.CONNECT_API_ORIGIN || 'https://plcc-connect.vercel.app').trim().replace(/\/+$/, '');
+  const raw = String(process.env.CONNECT_API_ORIGIN || 'https://tribes.plccone.org').trim().replace(/\/+$/, '');
   return /^https:\/\/[a-z0-9.-]+$/i.test(raw) ? raw : null;
 }
 

@@ -17,9 +17,13 @@ const config: CapacitorConfig = {
   appName: 'PLCC Ka Link',
   webDir: 'dist',
   server: {
-    url: 'https://plcc-chat.vercel.app',
+    url: 'https://kalink.plccone.org',
     // Sign-in and the church's other apps open inside the app instead of Safari/Chrome.
     allowNavigation: [
+      'kalink.plccone.org',
+      'app.plccone.org',
+      'tribes.plccone.org',
+      // Old addresses keep working (links shared before the Dec 2026 switch to plccone.org).
       'plcc-chat.vercel.app',
       'plcc-opal.vercel.app',
       'plcc-connect.vercel.app',

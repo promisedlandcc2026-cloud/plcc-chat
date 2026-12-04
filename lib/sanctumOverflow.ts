@@ -7,19 +7,22 @@
  */
 const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
 
-export const SANCTUM_ORIGIN = String(env.VITE_SANCTUM_ORIGIN || 'https://plcc-sanctum.onrender.com').replace(/\/+$/, '');
+export const SANCTUM_ORIGIN = String(env.VITE_SANCTUM_ORIGIN || 'https://prayer.plccone.org').replace(/\/+$/, '');
 
 /** Moderators: the Moderator Control Room (Ka Link look), where they open the overflow. */
 export const OVERFLOW_DASHBOARD_URL = new URL('/dashboard/prayer-rooms', SANCTUM_ORIGIN).href;
 
 export type SanctumOverflow = { available: false } | { available: true; joinUrl: string };
 
+/** The overflow room's addresses: plccone.org, plus the old Render one (Dec 2026 switch). */
+const SANCTUM_ORIGINS = new Set([new URL(SANCTUM_ORIGIN).origin, 'https://prayer.plccone.org', 'https://plcc-sanctum.onrender.com']);
+
 /** Only follow links back to the overflow room itself. */
 function safeJoinUrl(url: unknown): string | undefined {
   if (typeof url !== 'string') return undefined;
   try {
     const parsed = new URL(url);
-    return parsed.origin === new URL(SANCTUM_ORIGIN).origin && /^\/join\/[^/]+$/.test(parsed.pathname) ? parsed.toString() : undefined;
+    return SANCTUM_ORIGINS.has(parsed.origin) && /^\/join\/[^/]+$/.test(parsed.pathname) ? parsed.toString() : undefined;
   } catch {
     return undefined;
   }

@@ -16,7 +16,7 @@ describe('Store app shell', () => {
     const cfg = read('capacitor.config.ts');
     assert.match(cfg, /appId: 'org\.promisedlandcc\.kalink'/);
     assert.match(cfg, /appName: 'PLCC Ka Link'/);
-    assert.match(cfg, /url: 'https:\/\/plcc-chat\.vercel\.app'/);
+    assert.match(cfg, /url: 'https:\/\/kalink\.plccone\.org'/);
   });
 
   it('Android: mic, camera and the background call service', () => {

@@ -659,21 +659,21 @@ export const MemberSignIn: React.FC = () => {
               : 'Same account as Tribes and PLCC Canaan. Your number is remembered on this phone.'}
           </p>
           <p className="text-sm text-center">
-            <a href="https://plcc-connect.vercel.app/" className="font-bold text-burgundy underline">
+            <a href="https://tribes.plccone.org/" className="font-bold text-burgundy underline">
               Go to Tribes
             </a>
             <span className="text-gray-400 mx-2">·</span>
-            <a href="https://plcc-opal.vercel.app/" className="font-bold text-burgundy underline">
+            <a href="https://app.plccone.org/" className="font-bold text-burgundy underline">
               Go to PLCC Canaan
             </a>
           </p>
           <p className="text-[11px] text-center text-gray-400">
             By continuing you agree to the{' '}
-            <a href="https://plcc-opal.vercel.app/#/terms" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+            <a href="https://app.plccone.org/#/terms" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
               Terms of Service
             </a>{' '}
             and{' '}
-            <a href="https://plcc-opal.vercel.app/#/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+            <a href="https://app.plccone.org/#/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
               Privacy Policy
             </a>
             .

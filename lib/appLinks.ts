@@ -1,8 +1,8 @@
 /** The church's other apps (same sign-in account everywhere). */
-export const CONNECT_URL = 'https://plcc-connect.vercel.app/';
-export const VAULT_URL = 'https://plcc-opal.vercel.app/';
+export const CONNECT_URL = 'https://tribes.plccone.org/';
+export const VAULT_URL = 'https://app.plccone.org/';
 /** PLCC ONE launcher — the home screen with every PLCC app (lives in the Vault). */
-export const AWC_ONE_URL = 'https://plcc-opal.vercel.app/#/launcher';
+export const AWC_ONE_URL = 'https://app.plccone.org/#/launcher';
 
 /** The launcher uses the channel only as a destination hint. Ka Link still checks access. */
 export function canaanCallUrl(base: string, channelId?: string): string {
