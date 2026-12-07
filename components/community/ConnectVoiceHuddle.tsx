@@ -289,6 +289,7 @@ type Tile = {
   moderator: boolean;
   /** Name badge from Canaan (Apostle / Bishop / Pastor / Super Admin), or null. */
   badge: string | null;
+  hideRoleLabel?: boolean;
   /** When the hand went up (ms), for first-come, first-served order. */
   raisedAt: number | null;
   /** Fixed hand number for this Ka Link (kept after the hand is lowered). */
@@ -315,7 +316,8 @@ type ReadyAlert = { identity: string; name: string; at: number };
 /** Apostle / Bishop / Pastor / Super Admin — signed into the token by Canaan. */
 export function participantBadge(p: Pick<Participant, 'attributes'>): string | null {
   const b = String(p.attributes?.['plcc.badge'] || '').trim();
-  return ['Apostle', 'Bishop', 'Pastor', 'Super Admin'].includes(b) ? b : null;
+  if (b === 'Mr Developer') return 'Mr. Developer';
+  return ['Apostle', 'Bishop', 'Pastor', 'Super Admin', 'Mr. Developer'].includes(b) ? b : null;
 }
 
 function participantTeam(p: Participant): 'admin' | 'leader' | 'reader' | null {
@@ -916,6 +918,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
         speaking: speakers.has(p.identity),
         moderator: p.attributes?.['plcc.role'] === 'moderator' || (isLocal && canModerateRef.current),
         badge: participantBadge(p),
+        hideRoleLabel: p.attributes?.['plcc.badge'] === 'hidden',
         raisedAt: parseHandRaisedAt(p.metadata),
         handNo: parseHandNo(p.metadata),
         // Bible reader for this session, or a standing reader from Canaan's Ka Link team.
@@ -3624,7 +3627,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                                 setActiveTab('attendance');
                               }
                             }}
-                            aria-label={`${tile.name}${tile.isLocal ? ' (you)' : ''}${tile.badge ? `, ${tile.badge.toLowerCase()}` : tile.moderator ? ', moderator' : ''}${tile.reader ? ', bible reader' : ''}${pos ? `, hand raised number ${pos}` : ''}${tile.micOn ? ', mic on' : ', muted'}${tile.away ? `, ${awayLabel(tile.away).toLowerCase()}` : tile.signal !== 'ok' ? `, ${signalLabel(tile.signal).toLowerCase()}` : ''}`}
+                            aria-label={`${tile.name}${tile.isLocal ? ' (you)' : ''}${tile.badge ? `, ${tile.badge.toLowerCase()}` : tile.moderator && !tile.hideRoleLabel ? ', moderator' : ''}${tile.reader ? ', bible reader' : ''}${pos ? `, hand raised number ${pos}` : ''}${tile.micOn ? ', mic on' : ', muted'}${tile.away ? `, ${awayLabel(tile.away).toLowerCase()}` : tile.signal !== 'ok' ? `, ${signalLabel(tile.signal).toLowerCase()}` : ''}`}
                           >
                             <span className={`pr-avatar ${tile.speaking && tile.micOn ? 'is-speaking' : ''} ${tile.moderator ? 'is-mod' : ''}`}>
                               {initials(tile.name)}
@@ -4202,9 +4205,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                             <span className="pr-role is-speaking">Praying</span>
                           ) : tile.badge ? (
                             <span className="pr-role is-mod"><Crown size={12} aria-hidden /> {tile.badge}</span>
-                          ) : tile.moderator ? (
+                          ) : tile.moderator && !tile.hideRoleLabel ? (
                             <span className="pr-role is-mod"><Crown size={12} aria-hidden /> Mod</span>
-                          ) : tile.team === 'leader' ? (
+                          ) : tile.team === 'leader' && !tile.hideRoleLabel ? (
                             <span className="pr-role is-reader"><HandHeart size={12} aria-hidden /> Leader</span>
                           ) : null}
                           {/* Dec 3: a Bible Reader shows Reader too, even when they're also a Mod or titled. */}
