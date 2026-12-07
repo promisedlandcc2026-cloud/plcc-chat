@@ -58,6 +58,8 @@ import {
   PhoneCall,
   SignalLow,
   Gauge,
+  ChevronRight,
+  VolumeX,
   DoorOpen,
 } from 'lucide-react';
 import {
@@ -407,9 +409,16 @@ function screenShareSupported(): boolean {
 }
 
 /** The presenter's screen, shown large to everyone in the huddle (a preview for the presenter). */
-function ScreenShareStage({ participant, sharer }: { participant: Participant; sharer: ScreenSharer }) {
+function ScreenShareStage({ participant, sharer, onMore }: { participant: Participant; sharer: ScreenSharer; onMore?: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  // Dec 7 (phone design): the shared tab's sound can be turned down on this device only.
+  const [shareSoundOff, setShareSoundOff] = useState(false);
+  const shareAudio = participant.getTrackPublication(Track.Source.ScreenShareAudio)?.track;
+  useEffect(() => {
+    const t = shareAudio as unknown as { setVolume?: (v: number) => void } | undefined;
+    if (t && typeof t.setVolume === 'function' && !sharer.isLocal) t.setVolume(shareSoundOff ? 0 : 1);
+  }, [shareAudio, shareSoundOff, sharer.isLocal]);
 
   const pub = participant.getTrackPublication(Track.Source.ScreenShare);
   const track = pub?.track;
@@ -435,13 +444,15 @@ function ScreenShareStage({ participant, sharer }: { participant: Participant; s
   return (
     <section
       aria-label={label}
-      className="mx-auto w-full min-w-0 max-w-5xl shrink-0 overflow-hidden rounded-2xl border border-gold/40 bg-black"
+      className="kl-share mx-auto w-full min-w-0 max-w-5xl shrink-0 overflow-hidden rounded-2xl border border-gold/40 bg-black"
       data-testid="huddle-screen-share"
     >
-      <div className="flex items-center justify-between gap-3 px-3 py-2 bg-[#0c110f]">
-        <p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gold min-w-0">
+      <div className="kl-share-head flex items-center justify-between gap-3 px-3 py-2 bg-[#0c110f]">
+        <p className="kl-share-label flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gold min-w-0">
           <Monitor size={14} aria-hidden className="shrink-0" />
-          <span className="truncate">{label}</span>
+          <span className="truncate">
+            {sharer.isLocal ? label : (<><span className="kl-share-name">{sharer.name}</span> is sharing their screen</>)}
+          </span>
         </p>
         <button
           type="button"
@@ -451,14 +462,29 @@ function ScreenShareStage({ participant, sharer }: { participant: Participant; s
             if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
             else void el.requestFullscreen?.().catch(() => undefined);
           }}
-          className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl bg-white/10 flex items-center justify-center text-white"
+          className="kl-share-full min-h-[44px] min-w-[44px] shrink-0 rounded-xl bg-white/10 flex items-center justify-center text-white"
           aria-label="Full screen"
         >
           <Maximize2 size={16} aria-hidden />
         </button>
       </div>
-      <div ref={frameRef} className="relative aspect-video w-full bg-black flex items-center justify-center">
+      <div ref={frameRef} className="kl-share-frame relative aspect-video w-full bg-black flex items-center justify-center">
         <video ref={videoRef} className="h-full w-full object-contain" playsInline muted autoPlay />
+        <div className="kl-share-overlay" data-testid="huddle-share-overlay">
+          <span className="kl-share-live"><i aria-hidden /> Live Broadcast</span>
+          <span className="kl-share-actions">
+            {shareAudio && !sharer.isLocal ? (
+              <button type="button" className="kl-share-btn" onClick={() => setShareSoundOff((v) => !v)} aria-pressed={shareSoundOff} aria-label={shareSoundOff ? 'Turn the shared sound on' : 'Turn the shared sound off'}>
+                {shareSoundOff ? <VolumeX size={18} aria-hidden /> : <Volume2 size={18} aria-hidden />}
+              </button>
+            ) : null}
+            {onMore ? (
+              <button type="button" className="kl-share-btn" onClick={onMore} aria-label="More tools">
+                <MoreHorizontal size={18} aria-hidden />
+              </button>
+            ) : null}
+          </span>
+        </div>
         {!track ? (
           <p className="absolute text-sm font-bold text-white/70" data-testid="huddle-screen-loading">Loading the shared screen…</p>
         ) : null}
@@ -3359,7 +3385,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           aria-pressed={micEnabled}
           aria-disabled={listenOnly || micBusy || undefined}
           title={listenOnly ? 'Listen only is on' : undefined}
-          className={`pr-ctl ${micEnabled && !listenOnly ? 'is-live' : ''} ${listenOnly ? 'is-disabled' : ''}`}
+          className={`pr-ctl pr-ctl-mic ${micEnabled && !listenOnly ? 'is-live' : ''} ${listenOnly ? 'is-disabled' : ''}`}
         >
           {micEnabled && !listenOnly ? <Mic aria-hidden /> : <MicOff aria-hidden />}
           <span>{micTileLabel}</span>
@@ -3469,7 +3495,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     }
 
     return (
-      <div className={`${shellClass} pr-shell overflow-hidden`} role="dialog" aria-modal aria-label="Live Ka Link">
+      <div className={`${shellClass} pr-shell kl-room overflow-hidden`} role="dialog" aria-modal aria-label="Live Ka Link">
         {miniWindowPortal}
         {connected && activeReactions.length > 0 ? (
           <div
@@ -3503,6 +3529,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
               <p className="pr-church-tag">One family. Many nations. One purpose.</p>
             </div>
             <div className="pr-header-actions">
+              {connected && isRecording ? (
+                <span className="pr-rec kl-phone-only" role="status" aria-label="This prayer is being recorded"><i aria-hidden /> REC</span>
+              ) : null}
               {connected && !prayerWatch ? (
                 <button
                   type="button"
@@ -3742,7 +3771,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                     ) : null}
                     {sharer && screenShareParticipant ? (
                       <>
-                        <ScreenShareStage participant={screenShareParticipant} sharer={sharer} />
+                        <ScreenShareStage participant={screenShareParticipant} sharer={sharer} onMore={() => setMoreOpen(true)} />
                         {/* Dec 3: the big mic circle steps aside for the shared screen; a small mic stays. */}
                         {connected ? (
                           <div className="pr-share-mic" data-testid="huddle-share-mic">
@@ -3908,6 +3937,8 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                       {reactionError ? <p className="text-center text-xs text-[#f1d58a]" role="status">{reactionError}</p> : null}
                       {musicError ? <p className="text-center text-xs text-[#f1d58a]" role="status" data-huddle-music-error="true">{musicError}</p> : null}
 
+                      {/* Dec 7: on phones the call buttons and tools share one row that resizes to the screen. */}
+                      <div className="kl-actions">
                       {callControls}
 
                       <div className="pr-tools" role="toolbar" aria-label="Ka Link tools">
@@ -3992,6 +4023,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                           <MoreHorizontal size={18} aria-hidden />
                           <span className="pr-tool-mobile-label">More</span>
                         </button>
+                      </div>
                       </div>
                       {moreOpen ? (
                         <div className="pr-sheet-backdrop" onClick={() => setMoreOpen(false)} role="presentation">
@@ -4142,6 +4174,11 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                 <button type="button" role="tab" aria-selected={sideTab === 'info'} onClick={() => setSideTab('info')} className={`pr-tab ${sideTab === 'info' ? 'is-active' : ''}`}>
                   <Info size={16} aria-hidden /> Info
                 </button>
+                {connected || conn === 'reconnecting' ? (
+                  <button type="button" onClick={() => void leave()} className="pr-tab kl-tab-leave" aria-label="Leave Ka Link">
+                    <LogOut size={16} aria-hidden /> Leave Room
+                  </button>
+                ) : null}
               </div>
 
               {sideTab === 'bible' ? (
@@ -4169,6 +4206,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                     {!prayerWatch && raisedEntries.length > 0 ? (
                       <button type="button" onClick={() => setActiveTab('hands')} className="pr-hands-btn">
                         <Hand size={15} aria-hidden /> {raisedEntries.length} hand{raisedEntries.length === 1 ? '' : 's'} raised — view
+                        <ChevronRight size={16} aria-hidden className="kl-chev" />
                       </button>
                     ) : null}
                     <ul className="pr-people">

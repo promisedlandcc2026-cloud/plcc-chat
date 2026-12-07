@@ -1,0 +1,174 @@
+/*
+ * PLCC Ka Link — phone design for the prayer room (Dec 7 2026, from the mockup).
+ * Ka Link only: the shared prayer-room.css (Tribes / Sanctum copy) is not touched.
+ * Everything here is scoped to `.kl-room` and to phones (max-width 767px), except the
+ * defaults that keep the new pieces hidden on bigger screens.
+ *
+ * Sizes use clamp(…vw…) so buttons, tabs and text grow or shrink with the screen:
+ * a small 320px phone and a big 430px phone both get one tidy row, nothing cut off.
+ */
+
+/* Defaults (tablets and computers keep their current look) */
+.kl-actions { display: contents; }
+.kl-share-overlay,
+.kl-tab-leave,
+.kl-phone-only,
+.kl-chev { display: none !important; }
+
+@media (max-width: 767px) {
+  .kl-room {
+    --kl-pad: clamp(0.6rem, 3.2vw, 1rem);
+    --kl-gap: clamp(0.35rem, 2vw, 0.6rem);
+    --kl-btn-h: clamp(42px, 11.5vw, 52px);
+    --kl-font: clamp(0.78rem, 3.6vw, 1rem);
+    --kl-font-sm: clamp(0.66rem, 3vw, 0.82rem);
+    --kl-icon: clamp(17px, 5vw, 22px);
+    background:
+      radial-gradient(120% 40% at 100% 55%, rgba(217,180,94,.10), transparent 60%),
+      radial-gradient(120% 80% at 50% 0%, #0d3a29 0%, #062319 60%, #04190f 100%);
+  }
+  .kl-phone-only { display: inline-flex !important; }
+
+  /* Header: bigger logo and name, round count + minimize buttons */
+  .kl-room .pr-header { height: calc(clamp(62px, 17vw, 78px) + env(safe-area-inset-top)); }
+  .kl-room .pr-header-inner { padding: 0 var(--kl-pad); gap: var(--kl-gap); }
+  .kl-room .pr-emblem { width: clamp(40px, 12vw, 54px); height: clamp(40px, 12vw, 54px); box-shadow: 0 0 0 2px var(--pr-gold); }
+  .kl-room .pr-brand-name { font-size: clamp(1rem, 5.2vw, 1.4rem); letter-spacing: 0.02em; }
+  .kl-room .pr-brand-sub { font-size: clamp(0.5rem, 2.4vw, 0.68rem); letter-spacing: 0.22em; }
+  .kl-room .pr-icon-btn {
+    min-width: clamp(38px, 11vw, 48px); height: clamp(38px, 11vw, 48px);
+    padding: 0 clamp(0.45rem, 2.4vw, 0.8rem); font-size: var(--kl-font);
+    background: rgba(4, 25, 15, 0.7); border-color: rgba(241, 213, 138, 0.5);
+  }
+  .kl-room .pr-icon-btn svg { width: var(--kl-icon); height: var(--kl-icon); }
+  .kl-room .pr-header .pr-rec { font-size: var(--kl-font-sm); }
+
+  /* Body: no card frames — one clean column like the mockup */
+  .kl-room .pr-content { padding: var(--kl-pad); gap: var(--kl-gap); }
+  .kl-room .pr-room,
+  .kl-room .pr-side { background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+  .kl-room .pr-room { min-height: 0; gap: var(--kl-gap); flex: none; }
+  .kl-room .pr-content > .pr-side { flex: none; }
+  /* The header already names the room and shows the count; the list below shows people. */
+  .kl-room .pr-titlebar,
+  .kl-room .pr-rail,
+  .kl-room .pr-hands-strip { display: none; }
+  .kl-room .pr-stage { flex: none; padding: 0.15rem 0; gap: var(--kl-gap); }
+  .kl-room .pr-orb { width: clamp(5.25rem, 26vw, 8rem); }
+  .kl-room .pr-wave { height: clamp(40px, 12vw, 64px); }
+  .kl-room .pr-hint { font-size: var(--kl-font-sm); }
+
+  /* Shared screen: gold-framed card, name in gold, Live Broadcast + sound + more on the picture */
+  .kl-room .kl-share { border: 2px solid var(--pr-gold); border-radius: clamp(1rem, 5vw, 1.5rem); background: #071a12; box-shadow: 0 18px 36px -22px rgba(0,0,0,.9); }
+  .kl-room .kl-share-head { background: transparent; padding: clamp(0.5rem, 2.6vw, 0.8rem) clamp(0.65rem, 3.4vw, 1rem); }
+  .kl-room .kl-share-label { text-transform: none; letter-spacing: 0; font-size: var(--kl-font); font-weight: 800; color: #fff; }
+  .kl-room .kl-share-label svg { width: var(--kl-icon); height: var(--kl-icon); color: var(--pr-gold-light); }
+  .kl-room .kl-share-name { color: var(--pr-gold-light); }
+  .kl-room .kl-share-full { min-width: var(--kl-btn-h); min-height: var(--kl-btn-h); border-radius: 0.9rem; border: 1px solid var(--pr-line); background: rgba(31, 90, 64, 0.55); }
+  .kl-room .kl-share-frame { margin: 0 clamp(0.4rem, 2vw, 0.6rem) clamp(0.4rem, 2vw, 0.6rem); width: auto; border-radius: clamp(0.6rem, 3vw, 0.9rem); overflow: hidden; }
+  .kl-room .kl-share-overlay {
+    display: flex !important; position: absolute; inset: auto 0 0 0; z-index: 2;
+    align-items: flex-end; justify-content: space-between; gap: 0.5rem;
+    padding: clamp(0.35rem, 2vw, 0.6rem); background: linear-gradient(to top, rgba(0,0,0,.7), transparent);
+  }
+  .kl-room .kl-share-live { display: inline-flex; align-items: center; gap: 0.4rem; color: #fff; font-size: var(--kl-font-sm); font-weight: 800; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+  .kl-room .kl-share-live i { width: 0.7em; height: 0.7em; border-radius: 9999px; background: #ff3b30; animation: pr-pulse 1.4s ease-in-out infinite; }
+  .kl-room .kl-share-actions { display: inline-flex; gap: 0.4rem; }
+  .kl-room .kl-share-btn {
+    display: grid; place-items: center; width: clamp(34px, 10vw, 44px); height: clamp(34px, 10vw, 44px);
+    border-radius: 9999px; background: rgba(20, 30, 25, 0.75); color: #fff; border: 1px solid rgba(255,255,255,.18);
+  }
+  .kl-room .kl-share-btn[aria-pressed="true"] { background: var(--pr-gold); color: #1d2414; }
+
+  /* "You are Muted" pill (under a shared screen) and the status pill (under the circle) */
+  .kl-room .pr-share-mic {
+    align-self: center; gap: clamp(0.6rem, 3vw, 1.1rem); padding: 0.25rem clamp(1rem, 6vw, 2rem) 0.25rem 0.25rem;
+    background: rgba(4, 25, 15, 0.8); border: 2px solid var(--pr-gold); color: var(--pr-gold-light);
+    font-size: clamp(0.9rem, 4.4vw, 1.15rem);
+  }
+  .kl-room .pr-share-mic-btn { width: var(--kl-btn-h); height: var(--kl-btn-h); background: #0f3d2c; }
+  .kl-room .pr-share-mic-btn svg { width: var(--kl-icon); height: var(--kl-icon); }
+  .kl-room .pr-status {
+    background: rgba(4, 25, 15, 0.8); color: var(--pr-gold-light); border: 2px solid var(--pr-gold);
+    font-size: clamp(0.85rem, 4vw, 1.05rem); padding: 0.45rem clamp(1rem, 5vw, 1.5rem);
+  }
+  .kl-room .pr-status.is-open { background: linear-gradient(180deg, #9fe3b9, #5cc589); color: #12231c; border-color: #3fbf74; }
+
+  /* Call buttons + tools: one row that resizes; it wraps to two rows only on tiny screens */
+  .kl-room .pr-room .kl-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--kl-gap); }
+  .kl-room .pr-room .kl-actions > .pr-controls,
+  .kl-room .pr-room .kl-actions > .pr-tools { display: contents; }
+  /* The mic is the circle / muted pill, Leave is in the tabs, Bible is a tab, the gap line is for computers. */
+  .kl-room .pr-room .kl-actions .pr-ctl.is-leave,
+  .kl-room .pr-room .kl-actions .pr-ctl-gap,
+  .kl-room .pr-room .kl-actions .pr-ctl-mic,
+  .kl-room .pr-room .kl-actions .pr-tools > button[aria-label="Open the Bible"] { display: none; }
+  .kl-room .pr-room .kl-actions .pr-ctl,
+  .kl-room .pr-room .kl-actions .pr-tool,
+  .kl-room .pr-room .kl-actions .pr-tool.is-icon {
+    flex: 1 1 0; min-width: clamp(52px, 15vw, 72px); max-width: 6.5rem; width: auto;
+    min-height: var(--kl-btn-h); padding: 0.3rem 0.2rem; gap: 0.2rem;
+    flex-direction: column; border-radius: 1rem; font-size: var(--kl-font-sm); line-height: 1.1;
+    background: rgba(4, 25, 15, 0.6); border: 1.5px solid var(--pr-line);
+  }
+  .kl-room .pr-room .kl-actions .pr-ctl.is-on,
+  .kl-room .pr-room .kl-actions .pr-tool.is-on { background: linear-gradient(180deg, var(--pr-gold-light), var(--pr-gold)); border-color: var(--pr-gold); color: #1d2414; }
+  .kl-room .pr-room .kl-actions .pr-tool.is-recording { background: #b3261e; border-color: #b3261e; color: #fff; }
+  .kl-room .pr-room .kl-actions svg { width: var(--kl-icon); height: var(--kl-icon); }
+
+  /* Tabs: People · Bible · Info · Leave Room — sized to their words, then they share what's left */
+  .kl-room .pr-tabs { display: flex; gap: clamp(0.3rem, 1.6vw, 0.6rem); }
+  .kl-room .pr-tab {
+    flex: 1 1 auto; min-width: 0; min-height: var(--kl-btn-h); padding: 0 clamp(0.4rem, 2.2vw, 0.9rem);
+    gap: clamp(0.25rem, 1.2vw, 0.45rem); font-size: clamp(0.74rem, 3.5vw, 1rem); white-space: nowrap;
+    border-width: 1.5px; border-color: rgba(217,180,94,.45); background: rgba(4, 25, 15, 0.55);
+  }
+  .kl-room .pr-tab svg { width: var(--kl-icon); height: var(--kl-icon); flex-shrink: 0; }
+  .kl-room .pr-tab.is-active { background: linear-gradient(180deg, var(--pr-gold-light), var(--pr-gold)); }
+  .kl-room .kl-tab-leave {
+    display: inline-flex !important;
+    background: linear-gradient(180deg, #d0392f, #a3241c); border-color: #e0675d; color: #fff;
+  }
+  /* Most phones (under 430px): words only on People / Bible / Info so all four fit in one row. */
+  @media (max-width: 429px) {
+    .kl-room .pr-tab:not(.kl-tab-leave) svg { display: none; }
+  }
+  /* Small phones (under 360px): Bible and Info become icons; People and Leave keep their words. */
+  @media (max-width: 359px) {
+    .kl-room .pr-tab { padding: 0 0.4rem; }
+    .kl-room .pr-tab[id="huddle-bible-tab"],
+    .kl-room .pr-tabs > .pr-tab:nth-child(3):not(.kl-tab-leave) { flex: 0 0 var(--kl-btn-h); font-size: 0; gap: 0; padding: 0; }
+    .kl-room .pr-tab[id="huddle-bible-tab"] svg,
+    .kl-room .pr-tabs > .pr-tab:nth-child(3):not(.kl-tab-leave) svg { display: block; }
+    .kl-room .kl-tab-leave svg { display: none; }
+  }
+
+  /* Search, host buttons, hands bar */
+  .kl-room .pr-search { min-height: var(--kl-btn-h); padding: 0 clamp(0.8rem, 4vw, 1.2rem); border: 1.5px solid rgba(217,180,94,.4); background: rgba(4, 25, 15, 0.5); }
+  .kl-room .pr-search input { font-size: max(16px, var(--kl-font)); } /* 16px+ stops iPhone zooming in */
+  .kl-room .pr-search svg { width: var(--kl-icon); height: var(--kl-icon); }
+  .kl-room .pr-mod-bar { flex-direction: row; flex-wrap: wrap; gap: var(--kl-gap); margin: 0; }
+  .kl-room .pr-mod-row { flex: 1 1 12rem; gap: var(--kl-gap); }
+  .kl-room .pr-mod-bar .pr-tool { min-height: var(--kl-btn-h); font-size: var(--kl-font); border: 1.5px solid rgba(217,180,94,.4); background: rgba(4, 25, 15, 0.5); }
+  .kl-room .pr-mod-bar .pr-tool.is-icon { width: var(--kl-btn-h); }
+  .kl-room .pr-mod-bar .pr-mod-hands { flex: 1 1 12rem; }
+  .kl-room .pr-mod-bar .pr-tool svg { width: var(--kl-icon); height: var(--kl-icon); }
+  .kl-room .pr-hands-btn {
+    min-height: var(--kl-btn-h); font-size: var(--kl-font); color: var(--pr-gold-light);
+    background: linear-gradient(180deg, rgba(217,180,94,.42), rgba(160,128,50,.42)); border: 2px solid var(--pr-gold);
+  }
+  .kl-room .pr-hands-btn svg { width: var(--kl-icon); height: var(--kl-icon); }
+  .kl-room .kl-chev { display: inline-block !important; }
+
+  /* People rows: bigger photos and names, gold hand number, Mod / Reader pills */
+  .kl-room .pr-person { gap: clamp(0.5rem, 2.6vw, 0.85rem); padding: clamp(0.5rem, 2.4vw, 0.75rem) 0; border-bottom-color: rgba(217,180,94,.18); }
+  .kl-room .pr-person .pr-avatar { width: clamp(40px, 12.5vw, 54px); height: clamp(40px, 12.5vw, 54px); font-size: var(--kl-font-sm); box-shadow: 0 0 0 2px rgba(217,180,94,.5); }
+  .kl-room .pr-person .pr-avatar.is-speaking { box-shadow: 0 0 0 2px #3fbf74, 0 0 0 5px rgba(63,191,116,.25); }
+  .kl-room .pr-person-name { font-size: clamp(0.88rem, 4.2vw, 1.1rem); }
+  .kl-room .pr-hand { font-size: var(--kl-font); }
+  .kl-room .pr-hand svg { width: var(--kl-icon); height: var(--kl-icon); }
+  .kl-room .pr-role { font-size: var(--kl-font-sm); padding: 0.25rem clamp(0.45rem, 2.2vw, 0.75rem); }
+  .kl-room .pr-role svg { width: 0.95em; height: 0.95em; }
+  .kl-room .pr-role.is-reader { background: rgba(20, 40, 80, 0.75); border: 1px solid rgba(130,170,255,.45); color: #dbe6ff; }
+  .kl-room .pr-mic-off, .kl-room .pr-mic-on { width: var(--kl-icon); height: var(--kl-icon); }
+}
