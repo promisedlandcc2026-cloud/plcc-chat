@@ -33,6 +33,7 @@ const BiblePage = lazy(() => import('./pages/BiblePage').then((m) => ({ default:
 const IssuesPage = lazy(() => import('./pages/IssuesPage').then((m) => ({ default: m.IssuesPage })));
 const GuestLobbyPage = lazy(() => import('./pages/GuestLobbyPage').then((m) => ({ default: m.GuestLobbyPage })));
 const VisitPrayerRoom = lazy(() => import('./pages/VisitPrayerRoom').then((m) => ({ default: m.VisitPrayerRoom })));
+const DepartmentInvitePage = lazy(() => import('./pages/DepartmentInvitePage'));
 const KaLinkMusicPage = lazy(() => import('./pages/KaLinkMusicPage').then((m) => ({ default: m.KaLinkMusicPage })));
 
 /** Phone-width column on phones; full-width two-pane chat on desktop (see pages/ChatHome). */
@@ -82,6 +83,13 @@ const AppShell: React.FC = () => (
           </LazyRoute>
         }
       />
+      <Route path="/ministry-invite" element={
+        <MemberGate requireAccess="approved_member">
+          <LazyRoute label="Opening the ministry invitation…" sectionLabel="ministry invitation">
+            <DepartmentInvitePage />
+          </LazyRoute>
+        </MemberGate>
+      } />
       <Route path="/auth/sso" element={<SsoHandoff fallback="/community/chat" signInPath="/sign-in" />} />
       <Route
         path="/auth/callback"

@@ -1121,3 +1121,15 @@ export async function fetchCanaanWorkspaceToken(signal: AbortSignal): Promise<st
   const { tokenHash } = await response.json();
   return typeof tokenHash === 'string' ? tokenHash : null;
 }
+
+export async function redeemDepartmentInvite(invite: string): Promise<
+  { scope: 'room'; channelId: string } |
+  ({ scope: 'call' } & import('./lobbyGuestClient').LobbyAdmission)
+> {
+  const response = await authedFetch('/api/community-chat?resource=ka-link-department-invite', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invite }),
+  });
+  const data = await response.json().catch(() => null);
+  if (response.ok && data?.ok && (data.scope === 'room' ? data.channelId : data.scope === 'call' && data.token && data.url && data.identity)) return data;
+  throw new Error(data?.message || 'Could not open the department invitation.');
+}

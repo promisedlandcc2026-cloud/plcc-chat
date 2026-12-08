@@ -9,7 +9,7 @@ import { parseBearerAuthorization } from './memberIdentity.js';
 
 export const LOBBY_GUEST = new Set(['ka-link-lobby-join', 'ka-link-lobby-status', 'ka-link-lobby-leave', 'ka-link-guest-rooms']);
 /** Signed in (members and moderators; Canaan checks who may do what). */
-export const LOBBY_MODERATOR = new Set(['ka-link-lobby-invite', 'ka-link-lobby-list', 'ka-link-lobby-decide', 'ka-link-guest-link']);
+export const LOBBY_MODERATOR = new Set(['ka-link-lobby-invite', 'ka-link-lobby-list', 'ka-link-lobby-decide', 'ka-link-guest-link', 'ka-link-department-invite']);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -18,6 +18,8 @@ const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 export function lobbyUpstreamBody(resource, body) {
   const b = body && typeof body === 'object' ? body : {};
   switch (resource) {
+    case 'ka-link-department-invite':
+      return { action: 'redeem', invite: str(b.invite, 1200) };
     case 'ka-link-lobby-join':
       return { channelId: str(b.channelId, 40), invite: str(b.invite, 80), guestCode: str(b.guestCode, 64), name: str(b.name, 80), phone: str(b.phone, 30) };
     case 'ka-link-guest-rooms':
@@ -44,6 +46,18 @@ export function lobbyDownstreamBody(resource, body) {
   if (typeof body.error === 'string') out.message = body.error.slice(0, 200);
   if (typeof body.code === 'string') out.code = body.code.slice(0, 40);
   switch (resource) {
+    case 'ka-link-department-invite':
+      if (body.scope === 'room' && UUID_RE.test(String(body.channelId || ''))) {
+        out.scope = 'room';
+        out.channelId = body.channelId;
+      } else if (body.scope === 'call' && typeof body.url === 'string' && /^wss?:\/\//.test(body.url)) {
+        out.scope = 'call';
+        out.url = str(body.url, 200);
+        out.token = str(body.token, 4000);
+        out.identity = str(body.identity, 40);
+        out.roomName = str(body.roomName, 80);
+      }
+      break;
     case 'ka-link-lobby-join':
       if (UUID_RE.test(String(body.requestId || ''))) out.requestId = body.requestId;
       if (typeof body.secret === 'string' && body.secret.length <= 64) out.secret = body.secret;
