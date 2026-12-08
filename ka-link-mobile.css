@@ -98,10 +98,9 @@
   .kl-room .pr-room .kl-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--kl-gap); }
   .kl-room .pr-room .kl-actions > .pr-controls,
   .kl-room .pr-room .kl-actions > .pr-tools { display: contents; }
-  /* The mic is the circle / muted pill, Leave is in the tabs, Bible is a tab, the gap line is for computers. */
+  /* Leave and Bible are in the tabs. The gap line is for computers. */
   .kl-room .pr-room .kl-actions .pr-ctl.is-leave,
   .kl-room .pr-room .kl-actions .pr-ctl-gap,
-  .kl-room .pr-room .kl-actions .pr-ctl-mic,
   .kl-room .pr-room .kl-actions .pr-tools > button[aria-label="Open the Bible"] { display: none; }
   .kl-room .pr-room .kl-actions .pr-ctl,
   .kl-room .pr-room .kl-actions .pr-tool,
@@ -113,6 +112,8 @@
   }
   .kl-room .pr-room .kl-actions .pr-ctl.is-on,
   .kl-room .pr-room .kl-actions .pr-tool.is-on { background: linear-gradient(180deg, var(--pr-gold-light), var(--pr-gold)); border-color: var(--pr-gold); color: #1d2414; }
+  .kl-room .pr-room .kl-actions .pr-ctl-mic { border-color: var(--pr-gold); }
+  .kl-room .pr-room .kl-actions .pr-ctl-mic.is-live { background: #1f8a4c; border-color: #3fbf74; }
   .kl-room .pr-room .kl-actions .pr-tool.is-recording { background: #b3261e; border-color: #b3261e; color: #fff; }
   .kl-room .pr-room .kl-actions svg { width: var(--kl-icon); height: var(--kl-icon); }
 
