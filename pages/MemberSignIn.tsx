@@ -474,7 +474,7 @@ export const MemberSignIn: React.FC = () => {
                 <label htmlFor={phoneInputId} className={LABEL_CLASS}>
                   Mobile number
                 </label>
-                <div className="flex gap-2">
+                <div className="grid min-w-0 gap-2 sm:grid-cols-[7.5rem_minmax(0,1fr)]">
                   <label htmlFor={countryId} className="sr-only">
                     Country
                   </label>
@@ -483,7 +483,7 @@ export const MemberSignIn: React.FC = () => {
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
                     disabled={submitting || !isConfigured}
-                    className={inputClass({ className: 'w-[7.5rem] shrink-0 px-2' })}
+                    className={inputClass({ className: 'min-w-0 px-3' })}
                     data-signin-country
                   >
                     {PHONE_COUNTRIES.map((c) => (
@@ -492,7 +492,7 @@ export const MemberSignIn: React.FC = () => {
                       </option>
                     ))}
                   </select>
-                  <div className="relative flex-1 min-w-0">
+                  <div className="relative min-w-0">
                     <Phone
                       size={18}
                       className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
