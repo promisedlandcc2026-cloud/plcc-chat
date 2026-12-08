@@ -236,3 +236,10 @@
   }
   .pr-content.is-reading[data-mobile-bible-view="expanded"] > .pr-room { display: none; }
 }
+
+/* Keep stage content in flow when a short laptop window makes the room scroll. */
+@media (min-width: 768px) {
+  .kl-room .pr-content:not([data-mobile-bible-view]) .pr-stage {
+    flex-shrink: 0;
+  }
+}
