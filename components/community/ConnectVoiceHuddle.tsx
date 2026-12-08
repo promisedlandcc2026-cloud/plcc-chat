@@ -647,12 +647,25 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   );
   /** The inline panel for people, scripture, and room information. */
   const [sideTab, setSideTab] = useState<'people' | 'bible' | 'info'>('people');
+  const [mobileBibleLayout, setMobileBibleLayout] = useState(
+    () => window.matchMedia('(max-width: 1023px)').matches
+  );
+  const [bibleView, setBibleView] = useState<'split' | 'expanded' | 'minimized'>('split');
+  const [bibleOpened, setBibleOpened] = useState(false);
+  const bibleCloseRef = useRef<HTMLButtonElement>(null);
   const bibleTabRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (sideTab === 'bible' && !minimized && window.matchMedia('(max-width: 1023px)').matches) {
-      bibleTabRef.current?.focus({ preventScroll: true });
+    const query = window.matchMedia('(max-width: 1023px)');
+    const update = () => setMobileBibleLayout(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    if (sideTab === 'bible' && !minimized && mobileBibleLayout) {
+      bibleCloseRef.current?.focus({ preventScroll: true });
     }
-  }, [sideTab, minimized]);
+  }, [sideTab, minimized, mobileBibleLayout]);
   /** Computers: the side panel's width, set by dragging the handle between room and panel (remembered). */
   const [sideWidth, setSideWidth] = useState<number | null>(() => {
     try {
@@ -3344,7 +3357,16 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
       setSideWidth(next);
       saveSideWidth(next);
     };
-    const openBible = () => setSideTab('bible');
+    const mobileReading = mobileBibleLayout && sideTab === 'bible';
+    const openBible = () => {
+      setBibleOpened(true);
+      setBibleView('split');
+      setSideTab('bible');
+    };
+    const closeBible = () => {
+      setSideTab('people');
+      window.requestAnimationFrame(() => bibleTabRef.current?.focus({ preventScroll: true }));
+    };
     /** Posts the selected verses in the prayer room's chat for everyone in the room. */
     const shareVerseInRoom = async (s: BibleSelection) => {
       const head = `📖 ${s.label} · ${s.translationShort}\n`;
@@ -3366,19 +3388,19 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     );
     const micTileLabel = micBusy ? (micEnabled ? 'Muting…' : 'Turning mic on…') : micEnabled && !listenOnly ? 'Mute' : 'Unmute';
 
-    const callControls = (
+    const renderCallControls = (reading = false) => (
       <div className="pr-controls">
         {!prayerWatch ? (
           <button type="button" onClick={() => void toggleHand()} aria-pressed={handRaised} className={`pr-ctl is-gold ${handRaised ? 'is-on' : ''}`}>
             <Hand aria-hidden />
             <span>{handLabel}</span>
           </button>
-        ) : (
+        ) : !reading ? (
           <button type="button" onClick={() => setActiveTab('chat')} className="pr-ctl">
             <MessageCircle aria-hidden />
             <span>Chat</span>
           </button>
-        )}
+        ) : null}
         <button
           type="button"
           onClick={() => (listenOnly || micBusy ? undefined : void toggleMic())}
@@ -3390,10 +3412,17 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           {micEnabled && !listenOnly ? <Mic aria-hidden /> : <MicOff aria-hidden />}
           <span>{micTileLabel}</span>
         </button>
-        <button type="button" onClick={() => void toggleListenOnly()} disabled={micBusy} aria-pressed={listenOnly} className={`pr-ctl ${listenOnly ? 'is-on' : ''}`}>
-          <Volume2 aria-hidden />
-          <span>Listen Only</span>
-        </button>
+        {reading ? (
+          <button type="button" onClick={() => setActiveTab('chat')} className="pr-ctl">
+            <MessageCircle aria-hidden />
+            <span>Chat</span>
+          </button>
+        ) : (
+          <button type="button" onClick={() => void toggleListenOnly()} disabled={micBusy} aria-pressed={listenOnly} className={`pr-ctl ${listenOnly ? 'is-on' : ''}`}>
+            <Volume2 aria-hidden />
+            <span>Listen Only</span>
+          </button>
+        )}
         <span className="pr-ctl-gap" aria-hidden />
         <button type="button" onClick={() => void leave()} className="pr-ctl is-leave" aria-label="Leave Ka Link">
           <LogOut aria-hidden />
@@ -3495,7 +3524,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     }
 
     return (
-      <div className={`${shellClass} pr-shell kl-room overflow-hidden`} role="dialog" aria-modal aria-label="Live Ka Link">
+      <div className={`${shellClass} pr-shell kl-room overflow-hidden ${mobileReading ? 'has-mobile-bible' : ''}`} role="dialog" aria-modal aria-label="Live Ka Link">
         {miniWindowPortal}
         {connected && activeReactions.length > 0 ? (
           <div
@@ -3582,6 +3611,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
 
           <div
             className={`pr-content ${sideTab === 'bible' ? 'is-reading' : ''}`}
+            data-mobile-bible-view={mobileReading ? bibleView : undefined}
             style={sideWidth ? ({ '--pr-side-w': `${Math.min(sideWidth, sideMax())}px` } as React.CSSProperties) : undefined}
           >
             <main className="pr-room">
@@ -3939,7 +3969,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
 
                       {/* Dec 7: on phones the call buttons and tools share one row that resizes to the screen. */}
                       <div className="kl-actions">
-                      {callControls}
+                      {renderCallControls()}
 
                       <div className="pr-tools" role="toolbar" aria-label="Ka Link tools">
                         {connected && canRecord ? (
@@ -4137,7 +4167,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
             </main>
 
             <aside className="pr-side" aria-label="Prayer room details">
-              {sideTab === 'bible' ? (
+              {mobileReading ? (
                 <div className="pr-reading-controls">
                   <div className="pr-reading-summary">
                     <p className="pr-room-title">{title}</p>
@@ -4145,9 +4175,18 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                     {!isRecording && connected ? <span className="pr-live"><i aria-hidden /> LIVE</span> : null}
                     {conn === 'reconnecting' ? <span role="status" className="pr-reading-status">Reconnecting…</span> : null}
                   </div>
-                  {connected ? callControls : null}
-                  {notice ? <p className="pr-notice" role="status">{notice}</p> : null}
-                  {error ? <p className="text-xs text-[#ffb4a8]" role="alert">{error}</p> : null}
+                  <div className="pr-bible-heading">
+                    <h2 id="huddle-mobile-bible-title">Bible + Live Call</h2>
+                    <button ref={bibleCloseRef} type="button" onClick={closeBible} aria-label="Close Bible">
+                      <X size={18} aria-hidden />
+                    </button>
+                  </div>
+                  <div className="pr-bible-actions">
+                    <button type="button" onClick={closeBible}>Return to Meeting</button>
+                    {bibleView !== 'split' && <button type="button" onClick={() => setBibleView('split')}>Split view</button>}
+                    {bibleView !== 'expanded' && <button type="button" onClick={() => setBibleView('expanded')}>Expand Bible</button>}
+                    {bibleView !== 'minimized' && <button type="button" onClick={() => setBibleView('minimized')}>Minimize Bible</button>}
+                  </div>
                 </div>
               ) : null}
               <div
@@ -4181,9 +4220,22 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                 ) : null}
               </div>
 
-              {sideTab === 'bible' ? (
-                <div id="huddle-bible-panel" role="tabpanel" aria-labelledby="huddle-bible-tab" tabIndex={0} className="pr-bible">{bibleReader}</div>
-              ) : sideTab === 'people' ? (
+              {(sideTab === 'bible' || (mobileBibleLayout && bibleOpened)) && (
+                <div
+                  id="huddle-bible-panel"
+                  role={mobileReading ? 'region' : 'tabpanel'}
+                  aria-labelledby={mobileReading ? 'huddle-mobile-bible-title' : 'huddle-bible-tab'}
+                  tabIndex={0}
+                  className="pr-bible"
+                  hidden={sideTab !== 'bible' || (mobileReading && bibleView === 'minimized')}
+                >
+                  {bibleReader}
+                </div>
+              )}
+              {mobileReading && (connected || conn === 'reconnecting') && (
+                <div className="pr-bible-call-controls">{renderCallControls(true)}</div>
+              )}
+              {sideTab === 'bible' ? null : sideTab === 'people' ? (
                 connected ? (
                   <>
                     <label className="pr-search">
