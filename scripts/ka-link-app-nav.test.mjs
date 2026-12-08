@@ -46,7 +46,7 @@ describe('Ka Link navigation bar', () => {
 
   it('the prayer room Bible scrolls inside its panel and respects the phone safe area', () => {
     const css = read('prayer-room.css');
-    assert.match(css, /\.pr-content\.is-reading > \.pr-side \{[^}]*padding-bottom: max\(0\.6rem, env\(safe-area-inset-bottom\)\)/);
+    assert.match(css, /\.pr-content\[data-mobile-bible-view\] \{[^}]*padding-bottom: max\(0\.6rem, env\(safe-area-inset-bottom\)\)/);
     assert.match(css, /\.pr-bible \{[^}]*overflow-y: auto/);
   });
 });
