@@ -326,7 +326,7 @@ export const CommunityChatPage: React.FC = () => {
   }, [newChatOpen, searchQ]);
 
   const groupChannels = useMemo(
-    () => channels.filter((c) => !isDmChannel(c)),
+    () => channels.filter((c) => !c.locked && !isDmChannel(c)),
     [channels]
   );
   const gatherings = useMemo(
@@ -335,6 +335,7 @@ export const CommunityChatPage: React.FC = () => {
   );
   const gatheringIds = useMemo(() => prayerGatheringRoomIds(gatherings), [gatherings]);
   const ministryGroups = groupChannels.filter((c) => !gatheringIds.has(c.id));
+  const lockedMinistryGroups = channels.filter((c) => c.locked);
   const activeGroups = ministryGroups.filter((c) => !archivedIds.has(c.id));
   const liveRows = useMemo(() => liveHuddleRows(groupChannels, huddleByChannel), [groupChannels, huddleByChannel]);
   const unreadOf = (id: string) => (activeChannelId === id ? 0 : unreadByChannel[id] || 0);
@@ -844,8 +845,8 @@ export const CommunityChatPage: React.FC = () => {
 
           {activeTab === 'ministries' ? (
             <section role="tabpanel" id="chat-panel-ministries" aria-labelledby="chat-tab-ministries">
-              {activeGroups.length === 0 ? (
-                <div className="kl-card kl-empty">Ministry channels are reserved for authorized leaders and moderators.</div>
+              {activeGroups.length === 0 && lockedMinistryGroups.length === 0 ? (
+                <div className="kl-card kl-empty">No ministry channels to show.</div>
               ) : (
                 <ul className="kl-list">
                   {activeGroups.map((channel) =>
@@ -854,6 +855,15 @@ export const CommunityChatPage: React.FC = () => {
                       isDmChannel(channel) ? dmDisplayName(channel.id, channel.name, ownerId) : channel.name
                     )
                   )}
+                  {lockedMinistryGroups.map((channel) => (
+                    <li key={channel.id} className="kl-row">
+                      <Lock size={18} className="shrink-0" aria-hidden />
+                      <div className="min-w-0">
+                        <p className="kl-row-title">{channel.name}</p>
+                        <p className="text-xs opacity-70">Invite only</p>
+                      </div>
+                    </li>
+                  ))}
                 </ul>
               )}
             </section>

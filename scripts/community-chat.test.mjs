@@ -234,6 +234,15 @@ describe('sanitize channel + message', () => {
     assert.equal(channels.channels[1].visibility, 'dm');
     assert.equal(channels.channels[1].name, 'Direct message');
 
+    const locked = parseVaultChatChannelsResponse([
+      { id: CHANNEL_ID, name: 'Worship', visibility: 'ministry', locked: true, description: 'Internal details' },
+      { id: MESSAGE_ID, name: 'Private', visibility: 'private', locked: true },
+    ]);
+    assert.equal(locked.skipped, 1);
+    assert.deepEqual(locked.channels, [
+      { id: CHANNEL_ID, name: 'Worship', description: null, visibility: 'ministry', type: null, ministryId: null, locked: true },
+    ]);
+
     const created = parseVaultChatMessageMutationResponse({
       id: MESSAGE_ID,
       channel_id: CHANNEL_ID,

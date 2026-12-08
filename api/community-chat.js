@@ -718,7 +718,7 @@ async function handleBridge(req, res) {
         });
       }
 
-      const upstream = await fetch(buildVaultCommunityChatChannelsUrl(originResult.origin), {
+      const upstream = await fetch(`${buildVaultCommunityChatChannelsUrl(originResult.origin)}&includeLockedMinistries=1`, {
         method: 'GET',
         headers: {
           Accept: 'application/json',

@@ -183,6 +183,11 @@ export function sanitizeChatChannel(channel) {
     rawName.startsWith('DM_') ||
     (type === 'private' && rawName.startsWith('DM_'));
 
+  if (c.locked === true) {
+    if (isDm || visibilityRaw !== 'ministry') return null;
+    return { id, name: rawName, description: null, visibility: 'ministry', type: null, ministryId: null, locked: true };
+  }
+
   const ministryIdRaw =
     asNullableString(c.ministry_id) || asNullableString(c.ministryId);
   // A direct message never belongs to a ministry, so it can't show up on a
