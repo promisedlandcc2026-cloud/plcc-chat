@@ -61,7 +61,7 @@ export const NewGroupSheet: React.FC<{
           onChange={(e) => setName(e.target.value)}
           maxLength={80}
           placeholder="e.g. Choir, Youth Leaders, Thanksgiving Team"
-          className="w-full min-h-[52px] rounded-2xl border border-gray-200 bg-white px-4 text-base focus:outline-none focus:ring-2 focus:ring-burgundy/30"
+          className="w-full min-h-[52px] rounded-2xl border border-gray-200 bg-white px-4 text-base text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-burgundy/30"
         />
         <label className="block text-sm font-bold text-gray-700 mt-4 mb-1" htmlFor="group-desc">
           What it’s for <span className="font-normal text-gray-500">(optional)</span>
@@ -71,7 +71,7 @@ export const NewGroupSheet: React.FC<{
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={300}
-          className="w-full min-h-[48px] rounded-2xl border border-gray-200 bg-white px-4 text-base focus:outline-none focus:ring-2 focus:ring-burgundy/30"
+          className="w-full min-h-[48px] rounded-2xl border border-gray-200 bg-white px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-burgundy/30"
         />
 
         <label className="mt-5 flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 cursor-pointer">
