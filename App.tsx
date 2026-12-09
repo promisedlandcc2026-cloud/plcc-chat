@@ -6,6 +6,8 @@ import { AppCrashBoundary } from './components/routing/AppCrashBoundary.jsx';
 import { HuddleLiveProvider } from './context/HuddleLiveContext';
 import { ActiveKaLinkProvider } from './context/ActiveKaLinkContext';
 import { DmCallProvider } from './context/DmCallContext';
+import { MemberCardProvider } from './context/MemberCardContext';
+import { useOnlinePresence } from './lib/onlinePresence';
 import { MemberGate } from './components/auth/MemberGate';
 import { LazyRoute } from './components/routing/LazyRoute';
 import { OpenInAppBanner } from './components/ui/OpenInAppBanner';
@@ -34,6 +36,7 @@ const IssuesPage = lazy(() => import('./pages/IssuesPage').then((m) => ({ defaul
 const GuestLobbyPage = lazy(() => import('./pages/GuestLobbyPage').then((m) => ({ default: m.GuestLobbyPage })));
 const VisitPrayerRoom = lazy(() => import('./pages/VisitPrayerRoom').then((m) => ({ default: m.VisitPrayerRoom })));
 const DepartmentInvitePage = lazy(() => import('./pages/DepartmentInvitePage'));
+const MemberProfilePage = lazy(() => import('./pages/MemberProfilePage'));
 const KaLinkMusicPage = lazy(() => import('./pages/KaLinkMusicPage').then((m) => ({ default: m.KaLinkMusicPage })));
 
 /** Phone-width column on phones; full-width two-pane chat on desktop (see pages/ChatHome). */
@@ -162,6 +165,16 @@ const AppShell: React.FC = () => (
         }
       />
       <Route
+        path="/member/:memberId"
+        element={
+          <MemberGate requireAccess="approved_member">
+            <LazyRoute label="Opening profile…" sectionLabel="profile">
+              <MemberProfilePage />
+            </LazyRoute>
+          </MemberGate>
+        }
+      />
+      <Route
         path="/issues"
         element={
           <MemberGate requireAccess="approved_member">
@@ -188,6 +201,14 @@ function useFlushSignInReports() {
   }, []);
 }
 
+/** Dec 9: green "online now" dots — approved members only, member id only. */
+const OnlinePresence: React.FC = () => {
+  const { user, identity, memberAccessState } = useAuth();
+  const selfId = memberAccessState === 'approved_member' ? identity?.id || user?.id || null : null;
+  useOnlinePresence(selfId);
+  return null;
+};
+
 /** Never a blank screen: any crash outside the page-level boundaries shows Reload / Start fresh. */
 const CrashGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
@@ -206,7 +227,10 @@ const App: React.FC = () => {
           <ActiveKaLinkProvider>
             {/* Private calls in DMs (voice / video): rings anywhere in the app. */}
             <DmCallProvider>
-              <AppShell />
+              <MemberCardProvider>
+                <OnlinePresence />
+                <AppShell />
+              </MemberCardProvider>
             </DmCallProvider>
           </ActiveKaLinkProvider>
         </HuddleLiveProvider>

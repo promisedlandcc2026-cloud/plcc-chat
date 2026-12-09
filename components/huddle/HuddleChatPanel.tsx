@@ -13,6 +13,12 @@ type Props = {
   onSend: (text: string, reply?: HuddleChatReplyRef | null) => Promise<void> | void;
   sending?: boolean;
   onDelete?: (id: string) => Promise<void>;
+  /** Dec 9: "Ann is typing…" from others in the call. */
+  typingText?: string;
+  /** Called on each keystroke (the call throttles it). */
+  onTyping?: () => void;
+  /** Tap a sender's name → their profile snapshot. */
+  onOpenProfile?: (identity: string, name: string) => void;
 };
 
 /**
@@ -24,6 +30,9 @@ export const HuddleChatPanel: React.FC<Props> = ({
   onSend,
   sending = false,
   onDelete,
+  typingText = '',
+  onTyping,
+  onOpenProfile,
 }) => {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +105,18 @@ export const HuddleChatPanel: React.FC<Props> = ({
                 } ${flashId === m.id ? 'ring-2 ring-gold' : ''}`}
               >
                 <p className="text-xs font-bold text-gold/90 mb-0.5">
-                  {m.isLocal ? 'You' : m.senderName}
+                  {m.isLocal || !onOpenProfile || m.senderIdentity.startsWith('guest-') ? (
+                    m.isLocal ? 'You' : m.senderName
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onOpenProfile(m.senderIdentity, m.senderName)}
+                      className="font-bold hover:underline focus-visible:underline"
+                      aria-label={`About ${m.senderName}`}
+                    >
+                      {m.senderName}
+                    </button>
+                  )}
                   {m.showModeratorBadge ? ' · Mod' : ''}
                 </p>
                 {m.reply ? (
@@ -136,6 +156,17 @@ export const HuddleChatPanel: React.FC<Props> = ({
         )}
       </div>
 
+      {typingText ? (
+        <p className="flex items-center gap-1.5 px-4 pt-1.5 text-xs font-semibold italic text-gold/80" aria-live="polite">
+          <span className="inline-flex items-center gap-0.5" aria-hidden>
+            <span className="awc-typing-dot !h-1 !w-1 !bg-current" />
+            <span className="awc-typing-dot !h-1 !w-1 !bg-current" style={{ animationDelay: '0.18s' }} />
+            <span className="awc-typing-dot !h-1 !w-1 !bg-current" style={{ animationDelay: '0.36s' }} />
+          </span>
+          {typingText}
+        </p>
+      ) : null}
+
       {replyTo ? (
         <div className="mx-3 mt-2 flex items-start gap-2 rounded-xl border-l-2 border-gold bg-white/5 px-3 py-2" data-testid="huddle-chat-replying">
           <div className="min-w-0 flex-1">
@@ -168,7 +199,10 @@ export const HuddleChatPanel: React.FC<Props> = ({
           value={draft}
           disabled={busy}
           maxLength={HUDDLE_CHAT_MAX_LENGTH}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (e.target.value.trim()) onTyping?.();
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Escape' && replyTo) setReplyTo(null);
           }}

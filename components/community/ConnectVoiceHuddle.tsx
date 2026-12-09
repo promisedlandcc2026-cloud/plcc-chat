@@ -185,6 +185,9 @@ import {
   decodeIncomingHuddleChat,
   encodeHuddleChatPayload,
   HUDDLE_CHAT_TOPIC,
+  HUDDLE_TYPING_TOPIC,
+  HUDDLE_TYPING_SEND_EVERY_MS,
+  HUDDLE_TYPING_SHOW_FOR_MS,
   hydrateHuddleChatMessage,
   createHuddleChatId,
   type HuddleChatMessage,
@@ -231,6 +234,8 @@ import {
   type HuddleMobileTabId,
 } from '../huddle/HuddleMobileTabs';
 import { HuddlePeoplePanel } from '../huddle/HuddlePeoplePanel';
+import { useMemberCardOpener } from '../../context/MemberCardContext';
+import { activeTypers, typingLabel, type TypingPerson } from '../../lib/useRoomLive';
 import { HuddleTabSheet } from '../huddle/HuddleTabSheet';
 import { VAULT_PUBLIC_ORIGIN } from '../../lib/staffVaultAccess';
 import { kaLinkJoinUrl } from '../../lib/liveHuddles';
@@ -609,6 +614,12 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   const lobbyTickRef = useRef<() => void>(() => undefined);
   const [tiles, setTiles] = useState<Tile[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string>>({});
+  /** Dec 9: tap a name in the call → that person's profile snapshot. */
+  const openMemberCard = useMemberCardOpener();
+  /** Dec 9: who is typing in the call chat. */
+  const callTypingMapRef = useRef(new Map<string, { name: string; until: number }>());
+  const [callTypers, setCallTypers] = useState<TypingPerson[]>([]);
+  const lastCallTypingSentRef = useRef(0);
   const participantKey = tiles.map(({ identity }) => identity).sort().join(',');
   useEffect(() => {
     if (conn !== 'connected' || !participantKey) {
@@ -1510,6 +1521,15 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
             return;
           }
           if (!mountedRef.current || !participant) return;
+          if (topic === HUDDLE_TYPING_TOPIC) {
+            if (participant.identity === room.localParticipant.identity) return;
+            callTypingMapRef.current.set(participant.identity, {
+              name: displayName(participant),
+              until: Date.now() + HUDDLE_TYPING_SHOW_FOR_MS,
+            });
+            setCallTypers(activeTypers(callTypingMapRef.current, room.localParticipant.identity));
+            return;
+          }
           if (topic === KA_LINK_AWAY_TOPIC) {
             const wire = decodeAwayWire(payload);
             if (!wire) return;
@@ -2947,7 +2967,44 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     };
   }, [channelId, conn, chatRefresh, dailyCreds, me?.id]);
 
+  /** Call on every keystroke in the call chat; sends at most once every 2.5 s, lossy (never retried). */
+  const notifyCallTyping = useCallback(() => {
+    const local = roomRef.current?.localParticipant;
+    if (!local) return;
+    const now = Date.now();
+    if (now - lastCallTypingSentRef.current < HUDDLE_TYPING_SEND_EVERY_MS) return;
+    lastCallTypingSentRef.current = now;
+    void local
+      .publishData(new TextEncoder().encode('{"v":1}'), { reliable: false, topic: HUDDLE_TYPING_TOPIC })
+      .catch(() => undefined);
+  }, []);
+
+  // Their message arrived — they've stopped typing. Also sweep old "typing" every second.
+  useEffect(() => {
+    const map = callTypingMapRef.current;
+    for (const m of chatMessages.slice(-5)) map.delete(m.senderIdentity);
+    setCallTypers(activeTypers(map, null));
+  }, [chatMessages]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const map = callTypingMapRef.current;
+      if (!map.size) return;
+      for (const [id, v] of map) if (v.until <= Date.now()) map.delete(id);
+      setCallTypers((prev) => {
+        const next = activeTypers(map, null);
+        return prev.length === next.length && prev.every((p, i) => p.id === next[i].id) ? prev : next;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const callTypingText = typingLabel(callTypers);
+  const openChatProfile = useCallback(
+    (identity: string, name: string) => openMemberCard({ id: identity, name, avatarUrl: avatars[identity] || null }),
+    [avatars, openMemberCard]
+  );
+
   const sendChat = useCallback(async (text: string, reply?: HuddleChatReplyRef | null) => {
+    lastCallTypingSentRef.current = 0;
     setChatSending(true);
     try {
       const id = createHuddleChatId();
@@ -3235,7 +3292,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
         <DailyBackupHuddle
           creds={dailyCreds} title={title} onClose={onClose} embedded={embedded}
           minimized={minimized} onMinimizedChange={setMinimized}
-          chat={savedChatReady ? <HuddleChatPanel messages={chatMessages} onSend={sendChat} sending={chatSending}
+          chat={savedChatReady ? <HuddleChatPanel typingText={callTypingText} onTyping={notifyCallTyping} onOpenProfile={openChatProfile} messages={chatMessages} onSend={sendChat} sending={chatSending}
             onDelete={canModerate || dailyCanDeleteChat ? deleteCallChat : undefined} /> : undefined}
         />
       </Suspense>
@@ -3682,6 +3739,8 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                               if (canModerate && !tile.isLocal) {
                                 setModError(null);
                                 setModTargetId(tile.identity);
+                              } else if (!tile.isLocal && !tile.identity.startsWith('guest-')) {
+                                openMemberCard({ id: tile.identity, name: tile.name, avatarUrl: avatars[tile.identity] || null });
                               } else {
                                 setActiveTab('attendance');
                               }
@@ -4278,12 +4337,17 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                               <span className="pr-person-name">{tile.name}</span>
                             </button>
                           ) : (
-                            <>
+                            <button
+                              type="button"
+                              className="pr-person-btn"
+                              onClick={() => openMemberCard({ id: tile.identity, name: tile.name, avatarUrl: avatars[tile.identity] || null })}
+                              aria-label={`About ${tile.name}${tile.isLocal ? ' (you)' : ''}`}
+                            >
                               <span className="pr-person-name">
                                 {tile.name}
                                 {tile.isLocal ? ' (you)' : ''}
                               </span>
-                            </>
+                            </button>
                           )}
                           {tile.handRaised ? (
                             <span className="pr-hand inline-flex items-center gap-0.5 text-xs font-black" aria-label={`Hand raised, number ${handPosition.get(tile.identity) ?? ''}`}>
@@ -4399,7 +4463,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
               onLowerAll={() => void moderate('lower-all-hands')}
             />
           ) : null}
-          {activeTab === 'chat' ? <HuddleChatPanel messages={chatMessages} onSend={sendChat} onDelete={savedChatReady && canModerate ? deleteCallChat : undefined} sending={chatSending} /> : null}
+          {activeTab === 'chat' ? <HuddleChatPanel typingText={callTypingText} onTyping={notifyCallTyping} onOpenProfile={openChatProfile} messages={chatMessages} onSend={sendChat} onDelete={savedChatReady && canModerate ? deleteCallChat : undefined} sending={chatSending} /> : null}
           {activeTab === 'attendance' && !prayerWatch ? <HuddlePeoplePanel variant="embedded" roster={roster} title="Attendance" /> : null}
         </HuddleTabSheet>
 
@@ -4425,6 +4489,10 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                   busy={modBusy}
                   error={modError}
                   onClose={() => setModTargetId(null)}
+                  onViewProfile={() => {
+                    setModTargetId(null);
+                    openMemberCard({ id: t.identity, name: t.name, avatarUrl: avatars[t.identity] || null });
+                  }}
                   onAction={async (action) => {
                     if (action === 'conduct') {
                       setConductTarget({ userId: t.identity, name: t.name, place: 'call', channelId });
@@ -4904,7 +4972,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
           />
         ) : null}
         {activeTab === 'chat' ? (
-          <HuddleChatPanel
+          <HuddleChatPanel typingText={callTypingText} onTyping={notifyCallTyping} onOpenProfile={openChatProfile}
             messages={chatMessages}
             onSend={sendChat}
             onDelete={savedChatReady && canModerate ? deleteCallChat : undefined}

@@ -34,7 +34,7 @@ describe('Ka Link private calls', () => {
 
   it('the call provider sits above the routes and rings anywhere in the app', () => {
     const app = read('App.tsx');
-    assert.match(app, /<DmCallProvider>\s*<AppShell \/>\s*<\/DmCallProvider>/);
+    assert.match(app, /<DmCallProvider>[\s\S]*?<AppShell \/>[\s\S]*?<\/DmCallProvider>/);
     const ctx = read('context/DmCallContext.tsx');
     assert.match(ctx, /\.on\('broadcast', \{ event: 'ring' \}/);
     assert.match(ctx, /\.on\('broadcast', \{ event: 'ended' \}/);

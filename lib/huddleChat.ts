@@ -7,6 +7,10 @@ export const HUDDLE_CHAT_TYPE = 'huddle_chat' as const;
 export const HUDDLE_CHAT_SCHEMA_VERSION = 1 as const;
 export const HUDDLE_CHAT_MAX_LENGTH = 500;
 export const HUDDLE_CHAT_TOPIC = 'awc.huddle.chat';
+/** Dec 9: "Ann is typing…" in the call chat (LiveKit data, lossy, tiny, never stored). */
+export const HUDDLE_TYPING_TOPIC = 'plcc.huddle.typing';
+export const HUDDLE_TYPING_SEND_EVERY_MS = 2500;
+export const HUDDLE_TYPING_SHOW_FOR_MS = 5000;
 
 /** A reply's short quote of the message it answers (optional; older apps ignore it). */
 export type HuddleChatReplyRef = {

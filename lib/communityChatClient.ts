@@ -1133,3 +1133,38 @@ export async function redeemDepartmentInvite(invite: string): Promise<
   if (response.ok && data?.ok && (data.scope === 'room' ? data.channelId : data.scope === 'call' && data.token && data.url && data.identity)) return data;
   throw new Error(data?.message || 'Could not open the department invitation.');
 }
+
+/** Dec 9: the public snapshot shown when you tap someone's name (rooms and calls). */
+export type MemberCard = {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  badge: string | null;
+  title: string | null;
+  bio: string | null;
+  departments: Array<{ name: string; role: string | null }>;
+  ministries: string[];
+  joinedOn: string | null;
+  isSelf: boolean;
+};
+
+const memberCardCache = new Map<string, { at: number; card: MemberCard }>();
+const MEMBER_CARD_TTL_MS = 5 * 60_000;
+
+/** Cached for 5 minutes so tapping the same name twice costs no mobile data. */
+export async function fetchMemberCard(userId: string): Promise<MemberCard> {
+  const hit = memberCardCache.get(userId);
+  if (hit && Date.now() - hit.at < MEMBER_CARD_TTL_MS) return hit.card;
+  const d = await getJson<{ member: MemberCard }>(
+    `/api/community-chat?resource=member-card&userId=${encodeURIComponent(userId)}`,
+    'Could not load this profile. Please try again.'
+  );
+  memberCardCache.set(userId, { at: Date.now(), card: d.member });
+  return d.member;
+}
+
+/** Instant first paint from the cache (or null). */
+export function cachedMemberCard(userId: string): MemberCard | null {
+  return memberCardCache.get(userId)?.card ?? null;
+}

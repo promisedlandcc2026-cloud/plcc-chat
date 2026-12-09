@@ -60,6 +60,9 @@ import {
   useVoiceRecorder,
 } from '../components/chat/ChatMediaComposer';
 import { useRoomLive } from '../lib/useRoomLive';
+import { useIsOnline } from '../lib/onlinePresence';
+import { OnlineDot } from '../components/people/OnlineDot';
+import { useMemberCardOpener } from '../context/MemberCardContext';
 import { ChatMessageBubble } from '../components/chat/ChatMessageBubble';
 import { TypingBubble } from '../components/chat/TypingBubble';
 import { MessageActions } from '../components/chat/MessageActions';
@@ -167,6 +170,9 @@ export const CommunityChatRoomPage: React.FC = () => {
   /** ?m=<messageId> from a search result elsewhere: scroll there once loaded. */
   const [pendingJump, setPendingJump] = useState<string | null>(() => new URLSearchParams(location.search).get('m'));
 
+  /** The other person in a DM (for their online dot and profile card). */
+  const [dmPartnerId, setDmPartnerId] = useState<string | null>(null);
+  useEffect(() => setDmPartnerId(null), [channelId]);
   const isDm =
     Boolean(locState.isDm) ||
     Boolean(locState.partnerName) ||
@@ -184,7 +190,9 @@ export const CommunityChatRoomPage: React.FC = () => {
     if (!isDm || !validChannel || memberAccessState !== 'approved_member') return;
     let alive = true;
     void fetchDmList().then((list) => {
-      if (alive && list) setYouBlocked(Boolean(list.find((d) => d.channelId === channelId)?.blocked));
+      const row = list?.find((d) => d.channelId === channelId);
+      if (alive && list) setYouBlocked(Boolean(row?.blocked));
+      if (alive && row?.partnerId) setDmPartnerId(row.partnerId);
     });
     return () => {
       alive = false;
@@ -329,6 +337,9 @@ export const CommunityChatRoomPage: React.FC = () => {
   useEffect(() => {
     recentAuthorsRef.current = recentAuthorIds(messages);
   }, [messages]);
+  const openMemberCard = useMemberCardOpener();
+  const partnerId = isDm ? dmPartnerId || messages.find((m) => m.author.id && m.author.id !== selfId)?.author.id || null : null;
+  const partnerOnline = useIsOnline(partnerId);
 
   const loadHuddle = useCallback(
     async (signal?: AbortSignal) => {
@@ -966,7 +977,34 @@ export const CommunityChatRoomPage: React.FC = () => {
           <ArrowLeft size={18} aria-hidden />
           Channels
         </Link>
-        <h1 className="min-w-0 flex-1 truncate text-base font-bold text-[#123527] lg:text-lg" title={roomTitle}>{announceOnly && <Megaphone size={16} className="mr-1 inline text-gold-ink" aria-label="Announcements"/>}{!isDm && <span aria-hidden="true" className="mr-2 text-gold-ink">#</span>}{roomTitle}{huddleLive && !isDm && <span className="ml-2 inline-block h-2 w-2 rounded-full bg-emerald-500" role="status" aria-label="Live Ka Link"/>}</h1>
+        <div className="min-w-0 flex-1">
+          {isDm && partnerId ? (
+            <button
+              type="button"
+              onClick={() => openMemberCard({ id: partnerId, name: roomTitle })}
+              className="flex max-w-full items-center gap-1.5 text-left"
+              aria-label={`About ${roomTitle}`}
+            >
+              <OnlineDot userId={partnerId} size={9} />
+              <h1 className="min-w-0 truncate text-base font-bold text-[#123527] lg:text-lg" title={roomTitle}>{roomTitle}</h1>
+            </button>
+          ) : (
+            <h1 className="min-w-0 truncate text-base font-bold text-[#123527] lg:text-lg" title={roomTitle}>{announceOnly && <Megaphone size={16} className="mr-1 inline text-gold-ink" aria-label="Announcements"/>}{!isDm && <span aria-hidden="true" className="mr-2 text-gold-ink">#</span>}{roomTitle}{huddleLive && !isDm && <span className="ml-2 inline-block h-2 w-2 rounded-full bg-emerald-500" role="status" aria-label="Live Ka Link"/>}</h1>
+          )}
+          {/* Dec 9: "Ann is typing…" right under the name (WhatsApp style); otherwise "Online now" in a DM. */}
+          {live.typingText ? (
+            <p className="ka-typing-line flex items-center gap-1 truncate text-xs font-semibold" aria-hidden>
+              <span className="inline-flex items-center gap-0.5">
+                <span className="awc-typing-dot" />
+                <span className="awc-typing-dot" style={{ animationDelay: '0.18s' }} />
+                <span className="awc-typing-dot" style={{ animationDelay: '0.36s' }} />
+              </span>
+              <span className="truncate">{isDm ? 'typing…' : live.typingText}</span>
+            </p>
+          ) : isDm && partnerId && partnerOnline ? (
+            <p className="text-xs font-semibold text-green-700">Online now</p>
+          ) : null}
+        </div>
         <div className="flex max-w-full flex-wrap items-center justify-end gap-1">
           <button
             type="button"

@@ -1,4 +1,6 @@
 import React, { useRef, useState } from 'react';
+import { useMemberCardOpener } from '../../context/MemberCardContext';
+import { OnlineDot } from '../people/OnlineDot';
 import { Check, ChevronDown, CornerUpLeft } from 'lucide-react';
 import type { ChatCard, ChatEventCard, ChatPoll, ChatRequest, ChatRequestAction, ChatServeCard, CommunityChatMessage } from '../../lib/communityChatTypes';
 import { RequestCard } from './RequestCard';
@@ -76,6 +78,11 @@ export const ChatMessageBubble: React.FC<{
   onRequestAction?: (r: ChatRequest, action: ChatRequestAction, extra?: { assigneeId?: string; note?: string }) => Promise<void>;
 }> = ({ message: msg, selfId, isDm, highlighted, onReply, onOpenActions, onToggleReaction, onJumpTo, poll, onPollVote, onPollClose, canCloseAnyPoll, card, onCardGoing, onCardServe, request, onRequestAction }) => {
   const mine = Boolean(selfId && msg.author.id === selfId);
+  const openMemberCard = useMemberCardOpener();
+  const openAuthor = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    openMemberCard({ id: msg.author.id, name: msg.author.name, avatarUrl: msg.author.avatarUrl });
+  };
   const [dx, setDx] = useState(0);
   const touch = useRef<{ x: number; y: number; timer: number | null; moved: boolean } | null>(null);
 
@@ -131,7 +138,7 @@ export const ChatMessageBubble: React.FC<{
         onOpenActions(msg);
       }}
     >
-      {!mine && <span aria-hidden="true" className="absolute -left-11 top-0 hidden h-9 w-9 items-center justify-center rounded-full bg-[#d8e2cf] text-xs font-bold text-[#16442d] lg:flex">{String(msg.author.name || '?').trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</span>}
+      {!mine && <button type="button" tabIndex={-1} aria-hidden="true" onClick={openAuthor} className="absolute -left-11 top-0 hidden h-9 w-9 items-center justify-center rounded-full bg-[#d8e2cf] text-xs font-bold text-[#16442d] lg:flex">{String(msg.author.name || '?').trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}<OnlineDot userId={msg.author.id} corner size={10} /></button>}
       {dx > 10 ? (
         <CornerUpLeft
           size={20}
@@ -164,7 +171,19 @@ export const ChatMessageBubble: React.FC<{
 
         {!mine || !isDm ? (
           <p className={`text-xs font-bold mb-1 pr-6 ${mine ? 'text-white/75' : 'text-burgundy'}`}>
-            {mine ? 'You' : msg.author.name}
+            {mine ? (
+              'You'
+            ) : (
+              <button
+                type="button"
+                onClick={openAuthor}
+                className="inline-flex max-w-full items-center gap-1.5 text-left hover:underline focus:underline"
+                aria-label={`About ${msg.author.name || 'this member'}`}
+              >
+                <OnlineDot userId={msg.author.id} size={8} />
+                <span className="truncate">{msg.author.name}</span>
+              </button>
+            )}
           </p>
         ) : null}
 

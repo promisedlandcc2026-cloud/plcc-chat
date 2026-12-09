@@ -10,6 +10,7 @@ import {
 import { createHash } from 'node:crypto';
 import { parseBearerAuthorization, sanitizeAvatarUrl } from './_utils/memberIdentity.js';
 import { handleLobbyBridge } from './_utils/lobbyBridge.js';
+import { sanitizeMemberCard } from './_utils/memberCard.js';
 import {
   MAX_CHAT_BODY_BYTES,
   parseChatMessagesListQuery,
@@ -103,6 +104,7 @@ const ALLOWED_RESOURCES = new Set([
   'member-conduct',
   'issue-report',
   'issues',
+  'member-card',
   'channels',
   'messages',
   'unread',
@@ -654,6 +656,26 @@ async function handleBridge(req, res) {
         });
       }
       return json(res, 200, { ok: true, status: body?.status || null });
+    }
+    if (resource === 'member-card') {
+      if (req.method !== 'GET') {
+        res.setHeader('Allow', 'GET');
+        return json(res, 405, { ok: false, code: 'method_not_allowed', message: 'Only GET is supported.' });
+      }
+      const uid = String(query.userId || '');
+      if (!UUID_RE.test(uid)) return json(res, 400, { ok: false, code: 'invalid_query', message: 'That request was not valid.' });
+      const upstream = await fetch(`${buildVaultCommunityChatSubUrl(originResult.origin, 'member-card')}&userId=${encodeURIComponent(uid)}`, {
+        method: 'GET',
+        headers: { Accept: 'application/json', Authorization: `Bearer ${auth.token}` },
+        signal: controller.signal,
+        redirect: 'error',
+      });
+      if (!upstream.ok) return mapUpstreamError(res, upstream.status, 'This profile is not available.');
+      const body = await upstream.json().catch(() => null);
+      const member = sanitizeMemberCard(body?.member);
+      if (!member) return json(res, 404, { ok: false, code: 'not_found', message: 'We could not find that member.' });
+      res.setHeader('Cache-Control', 'private, max-age=60');
+      return json(res, 200, { ok: true, member });
     }
     if (resource === 'issue-report') {
       if (req.method !== 'POST') {

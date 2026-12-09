@@ -347,6 +347,7 @@ const CHAT_SUBS = new Set([
   'ka-link-guest-link',
   'ka-link-department-invite',
   'dm-call',
+  'member-card',
   'member-conduct',
   'issue-report',
   'issues',

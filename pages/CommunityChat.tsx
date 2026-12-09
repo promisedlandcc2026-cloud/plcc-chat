@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { OnlineDot } from '../components/people/OnlineDot';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Archive,
@@ -529,7 +530,7 @@ export const CommunityChatPage: React.FC = () => {
   const renderChannelRow = (
     channel: CommunityChatChannel,
     title: string,
-    opts?: { isDm?: boolean }
+    opts?: { isDm?: boolean; partnerId?: string }
   ) => {
     const unread = activeChannelId === channel.id ? 0 : unreadByChannel[channel.id] || 0;
     const huddle = huddleByChannel[channel.id];
@@ -556,8 +557,10 @@ export const CommunityChatPage: React.FC = () => {
           className={`kl-row chat-channel-row ${active ? 'kl-row-active' : ''}`}
         >
           {opts?.isDm ? (
-            <span className="kl-avatar" style={{ background: avatarTint(title) }} aria-hidden>
+            <span className="kl-avatar relative" style={{ background: avatarTint(title) }} aria-hidden>
               {initialsOf(title)}
+              {/* Dec 9: green dot while they have Ka Link open. */}
+              <OnlineDot userId={opts.partnerId} corner size={11} />
             </span>
           ) : (
             <span className="kl-tile" aria-hidden>
@@ -904,7 +907,7 @@ export const CommunityChatPage: React.FC = () => {
                         ministryId: null,
                       },
                       dm.partnerName,
-                      { isDm: true }
+                      { isDm: true, partnerId: dm.partnerId }
                     )
                   )}
                 </ul>
@@ -970,7 +973,7 @@ export const CommunityChatPage: React.FC = () => {
                     renderChannelRow(
                       { id: dm.channelId, name: dm.partnerName, description: null, visibility: 'dm', type: 'private', ministryId: null },
                       dm.partnerName,
-                      { isDm: true }
+                      { isDm: true, partnerId: dm.partnerId }
                     )
                   )}
                   {activeTab === 'ministries' && archivedGroups.map((channel) => renderChannelRow(channel, channel.name))}

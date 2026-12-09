@@ -1,4 +1,5 @@
 import React from 'react';
+import { useMemberCardOpener } from '../../context/MemberCardContext';
 import { Hand, Mic, MicOff, Users, Video, VideoOff, X } from 'lucide-react';
 import {
   leftAgoLabel,
@@ -25,6 +26,7 @@ export const HuddlePeoplePanel: React.FC<Props> = ({
   variant = 'sheet',
   footer,
 }) => {
+  const openMemberCard = useMemberCardOpener();
   const inRoom = roster.filter((e) => e.status === 'in');
   const left = roster.filter((e) => e.status === 'left');
   const now = Date.now();
@@ -60,9 +62,12 @@ export const HuddlePeoplePanel: React.FC<Props> = ({
           ) : (
             <ul className="space-y-2">
               {inRoom.map((entry) => (
-                <li
-                  key={entry.identity}
-                  className="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 px-3 py-2.5"
+                <li key={entry.identity}>
+                <button
+                  type="button"
+                  onClick={() => openMemberCard({ id: entry.identity, name: entry.name })}
+                  aria-label={`About ${entry.name}${entry.isLocal ? ' (you)' : ''}`}
+                  className="flex w-full items-center gap-3 rounded-2xl bg-white/5 border border-white/10 px-3 py-2.5 text-left active:bg-white/10"
                 >
                   <span className="w-9 h-9 rounded-full bg-burgundy/80 flex items-center justify-center text-sm font-bold shrink-0">
                     {(entry.name[0] || 'M').toUpperCase()}
@@ -82,6 +87,7 @@ export const HuddlePeoplePanel: React.FC<Props> = ({
                       ) : null}
                     </div>
                   </div>
+                </button>
                 </li>
               ))}
             </ul>

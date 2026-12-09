@@ -166,8 +166,11 @@ export function PersonActionsSheet({
   error,
   onAction,
   onClose,
+  onViewProfile,
 }: {
   target: ModeratorTarget;
+  /** Dec 9: open the person's profile snapshot (members only, not guests). */
+  onViewProfile?: () => void;
   micLock: boolean;
   isHost?: boolean;
   busy: boolean;
@@ -202,6 +205,15 @@ export function PersonActionsSheet({
             .filter(Boolean)
             .join(' · ')}
         </p>
+        {onViewProfile && !target.guest ? (
+          <button
+            type="button"
+            onClick={onViewProfile}
+            className="mt-2 text-sm font-bold text-[#1d372c] underline underline-offset-2 min-h-[36px]"
+          >
+            View profile
+          </button>
+        ) : null}
         {error ? (
           <p className="mt-3 rounded-xl bg-red-50 text-red-700 text-sm px-3 py-2" role="alert">
             {error}
