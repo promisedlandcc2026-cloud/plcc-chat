@@ -78,7 +78,7 @@ export const CardPickerSheet: React.FC<{
           role="dialog"
           aria-modal="true"
           aria-labelledby="card-picker-title"
-          className="w-full max-w-[500px] max-h-[92vh] flex flex-col rounded-t-3xl lg:rounded-3xl bg-white shadow-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] gap-4"
+          className="kl-light w-full max-w-[500px] max-h-[92vh] flex flex-col rounded-t-3xl lg:rounded-3xl bg-white shadow-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] gap-4"
         >
           <div className="flex items-center justify-between">
             <h2 id="card-picker-title" className="text-xl font-bold text-[#1A1A1A]">Share with the group</h2>
