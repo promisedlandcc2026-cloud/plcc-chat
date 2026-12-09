@@ -32,22 +32,23 @@ const MemberProfilePage: React.FC = () => {
 
   return (
     <div className="min-h-[100dvh] pb-28">
-      <div
-        className="relative h-40 bg-gradient-to-br from-[#022716] via-[#1d372c] to-[#3d5a2a]"
-        style={card?.coverUrl ? { backgroundImage: `url("${card.coverUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
-      >
+      <div className="relative h-48 overflow-hidden bg-gradient-to-br from-[#022716] via-[#1d372c] to-[#3d5a2a]">
+        {card?.coverUrl ? (
+          <img src={card.coverUrl} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover object-center" />
+        ) : null}
+        <span className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/30" aria-hidden />
         <button
           type="button"
           onClick={back}
           aria-label="Back"
-          className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] grid h-11 w-11 place-items-center rounded-full bg-black/35 text-white"
+          className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] grid h-11 w-11 place-items-center rounded-full bg-black/45 text-white"
         >
           <ArrowLeft size={22} />
         </button>
       </div>
 
       <div className="mx-auto max-w-[560px] px-4">
-        <div className="-mt-12 rounded-3xl bg-[#fffdf6] p-5 text-[#1A1A1A] shadow-xl">
+        <div className="ka-profile-card relative -mt-12 rounded-3xl bg-white p-5 text-[#1A1A1A] shadow-xl">
           {!valid ? (
             <p className="text-sm text-gray-600">That profile link isn’t valid.</p>
           ) : (

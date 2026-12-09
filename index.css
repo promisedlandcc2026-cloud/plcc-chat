@@ -385,6 +385,12 @@ html[data-season='anniversary'] {
 }
 .ka-card-in { animation: ka-card-up 0.22s ease-out; }
 @keyframes ka-card-up { from { transform: translateY(24px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+html.tribes-forest .ka-profile-card { background-color: #F7EFDD; color: #1A1A1A; }
+html.tribes-forest .ka-profile-card :is(h1, h2) { color: #14261c !important; }
+html.tribes-forest .ka-profile-card :is(.text-gray-500, .text-gray-600) { color: #55625a !important; }
+html.tribes-forest .ka-profile-card .text-gray-700, html.tribes-forest .ka-profile-card .text-gray-800 { color: #2b3a31 !important; }
+html.tribes-forest .ka-profile-card .text-\[\#1d372c\] { color: #1d372c !important; }
+html.tribes-forest .ka-profile-card .text-\[\#1A1A1A\] { color: #1A1A1A !important; }
 .ka-typing-line { color: #15803d; font-style: italic; }
 .ka-typing-line .awc-typing-dot { width: 4px; height: 4px; background: currentColor; }
 @media (prefers-reduced-motion: reduce) {

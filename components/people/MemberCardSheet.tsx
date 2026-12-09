@@ -35,7 +35,7 @@ export const MemberAvatar: React.FC<{
   const [broken, setBroken] = useState(false);
   return (
     <span
-      className={`relative inline-flex shrink-0 ${ring ? 'rounded-full ring-4 ring-[#fffdf6]' : ''}`}
+      className={`relative inline-flex shrink-0 ${ring ? 'rounded-full ring-4 ring-[#F7EFDD] shadow-md' : ''}`}
       style={{ width: size, height: size }}
     >
       {url && !broken ? (
@@ -140,25 +140,27 @@ export const MemberCardSheet: React.FC<{ seed: MemberCardSeed; onClose: () => vo
           aria-modal="true"
           aria-label={`About ${name}`}
           onClick={(e) => e.stopPropagation()}
-          className="ka-card-in w-full max-w-[440px] overflow-hidden rounded-t-3xl bg-[#fffdf6] text-[#1A1A1A] shadow-2xl sm:rounded-3xl pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="ka-card-in ka-profile-card w-full max-w-[440px] max-h-[92dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl bg-white text-[#1A1A1A] shadow-2xl sm:rounded-3xl pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
-          <div
-            className="relative h-20 bg-gradient-to-br from-[#022716] via-[#1d372c] to-[#3d5a2a]"
-            style={card?.coverUrl ? { backgroundImage: `url("${card.coverUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
-          >
-            <span className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/50 sm:hidden" aria-hidden />
+          <div className="relative h-32 overflow-hidden bg-gradient-to-br from-[#022716] via-[#1d372c] to-[#3d5a2a]">
+            {card?.coverUrl ? (
+              <img src={card.coverUrl} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover object-center" />
+            ) : null}
+            {/* Soft shade so the close button and photo always stand out, whatever the cover. */}
+            <span className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/25" aria-hidden />
+            <span className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/70 sm:hidden" aria-hidden />
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full bg-black/30 text-white"
+              className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-black/45 text-white"
             >
               <X size={20} />
             </button>
           </div>
 
           <div className="px-5">
-            <div className="-mt-9 flex items-end gap-3">
+            <div className="relative -mt-10 flex items-end gap-3">
               <MemberAvatar id={seed.id} name={name} url={avatar} size={72} ring />
               {loading && !card ? <Loader2 size={18} className="mb-2 animate-spin text-gray-400" aria-label="Loading" /> : null}
             </div>
