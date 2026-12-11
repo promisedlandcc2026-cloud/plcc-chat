@@ -26,6 +26,31 @@ type Popup = {
   translations?: Partial<Record<'lg' | 'sw', PopupText>>;
   /** Linked RSVP event: "Register" opens its sign-up page instead of the form here. */
   rsvpUrl?: string | null;
+  /** Any link the main button opens (website, form, WhatsApp, …). */
+  linkUrl?: string | null;
+  /** Words on the main button, chosen by the leader ('' = usual wording). */
+  buttonLabel?: string;
+};
+
+/** Ready-made button words in Luganda and Kiswahili (custom words show as typed). */
+const BUTTON_WORDS: Record<string, { lg: string; sw: string }> = {
+  'Sign up': { lg: 'Weewandiise', sw: 'Jisajili' },
+  'Register': { lg: 'Weewandiise', sw: 'Jiandikishe' },
+  'Register to volunteer': { lg: 'Weewandiise okwewaayo', sw: 'Jiandikishe kujitolea' },
+  'Volunteer': { lg: 'Weewaayo', sw: 'Jitolee' },
+  'RSVP now': { lg: 'Weewandiise kati', sw: 'Jiandikishe sasa' },
+  'Reserve my seat': { lg: 'Nkuumira ekifo', sw: 'Nihifadhie nafasi' },
+  'Count me in': { lg: 'Nange nzija', sw: 'Nihesabu' },
+  'Learn more': { lg: 'Manya ebisingawo', sw: 'Jifunze zaidi' },
+  'Give now': { lg: 'Waayo kati', sw: 'Toa sasa' },
+  'Watch live': { lg: 'Laba butereevu', sw: 'Tazama mubashara' },
+  'Join on Ka Link': { lg: 'Yingira ku Ka Link', sw: 'Jiunge kwenye Ka Link' },
+  'Fill in the form': { lg: 'Jjuza foomu', sw: 'Jaza fomu' },
+  'Download': { lg: 'Wanula', sw: 'Pakua' },
+  'Contact us': { lg: 'Tukwatagane', sw: 'Wasiliana nasi' },
+  'WhatsApp us': { lg: 'Tuwandiikire ku WhatsApp', sw: 'Tuandikie WhatsApp' },
+  'Read more': { lg: 'Soma ebisingawo', sw: 'Soma zaidi' },
+  'Open link': { lg: 'Ggulawo', sw: 'Fungua' },
 };
 
 const LANG_NAMES: Record<Lang, string> = { en: 'English', lg: 'Luganda', sw: 'Kiswahili' };
@@ -249,9 +274,9 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
   };
 
   if (!current) return null;
-  /** Open the linked RSVP page. Opened first (so phones don't block it), then the answer is sent. */
+  /** Open the linked page (RSVP or any link). Opened first (so phones don't block it), then the answer is sent. */
   const openRsvp = () => {
-    const target = current.rsvpUrl!;
+    const target = (current.linkUrl || current.rsvpUrl)!;
     const sameApp = (() => {
       try {
         return new URL(target, window.location.href).origin === window.location.origin;
@@ -265,7 +290,7 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
           method: 'POST',
           keepalive: true,
           headers: await headers(),
-          body: JSON.stringify({ action: 'answer', id: current.id, answer: 'acknowledged', source: `${SOURCE[platform]} (RSVP)` }),
+          body: JSON.stringify({ action: 'answer', id: current.id, answer: 'acknowledged', source: `${SOURCE[platform]} (${current.linkUrl ? 'link' : 'RSVP'})` }),
         });
       } catch {
         /* the device still remembers */
@@ -280,6 +305,13 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
       next(current.id);
     }
   };
+  /** The main button's words: the leader's choice (translated when it's a ready-made one), else the usual. */
+  const mainLabel = (fallback: string) => {
+    const chosen = (current.buttonLabel || '').trim();
+    if (!chosen) return fallback;
+    return lang === 'en' ? chosen : BUTTON_WORDS[chosen]?.[lang] || chosen;
+  };
+  const opensPage = Boolean(current.linkUrl || current.rsvpUrl);
   // Languages this announcement can be read in (English always; others when the leader added them).
   const langs: Lang[] = ['en', ...(['lg', 'sw'] as const).filter((l) => current.translations?.[l])];
   const textLang: Lang = langs.includes(lang) ? lang : 'en';
@@ -323,20 +355,20 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
             <h2 id="plcc-pop-title" className="plcc-pop-title" lang={textLang}>{text.title}</h2>
             <div className="plcc-pop-body" lang={textLang}>{text.body}</div>
             {(text.signature || current.signature) && <p className="plcc-pop-sign">{text.signature || current.signature}</p>}
-            {(current.volunteerForm || current.rsvpUrl) && <p className="plcc-pop-deadline">{t('closes', { date: deadlineIn(lang, current.endsAt, current.endsLabel) })}</p>}
+            {(current.volunteerForm || current.rsvpUrl) && !current.linkUrl && <p className="plcc-pop-deadline">{t('closes', { date: deadlineIn(lang, current.endsAt, current.endsLabel) })}</p>}
             <div className="plcc-pop-actions">
-              {current.rsvpUrl ? (
+              {opensPage ? (
                 <>
-                  <button type="button" className="plcc-pop-primary" disabled={busy} onClick={openRsvp}>{current.volunteerForm ? t('register') : t('rsvp')}</button>
+                  <button type="button" className="plcc-pop-primary" disabled={busy} onClick={openRsvp}>{mainLabel(current.linkUrl ? (lang === 'en' ? 'Learn more' : BUTTON_WORDS['Learn more'][lang]) : current.volunteerForm ? t('register') : t('rsvp'))}</button>
                   <button type="button" className="plcc-pop-secondary" disabled={busy} onClick={() => void send('declined')}>{t('notNow')}</button>
                 </>
               ) : current.volunteerForm ? (
                 <>
-                  <button type="button" className="plcc-pop-primary" disabled={busy} onClick={() => setView('form')}>{t('register')}</button>
+                  <button type="button" className="plcc-pop-primary" disabled={busy} onClick={() => setView('form')}>{mainLabel(t('register'))}</button>
                   <button type="button" className="plcc-pop-secondary" disabled={busy} onClick={() => void send('declined')}>{t('notNow')}</button>
                 </>
               ) : (
-                <button type="button" className="plcc-pop-primary" disabled={busy} onClick={() => void send('acknowledged')}>{t('read')}</button>
+                <button type="button" className="plcc-pop-primary" disabled={busy} onClick={() => void send('acknowledged')}>{mainLabel(t('read'))}</button>
               )}
             </div>
             {current.mustAnswer && queue.length > 1 && <p className="plcc-pop-small">{t('more', { n: queue.length - 1 })}</p>}
