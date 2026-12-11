@@ -12,6 +12,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 export type PopupPlatform = 'canaan' | 'kalink' | 'tribes' | 'website';
 
+type Lang = 'en' | 'lg' | 'sw';
+type PopupText = { title: string; body: string; signature: string };
 type Popup = {
   id: string;
   title: string;
@@ -21,7 +23,77 @@ type Popup = {
   volunteerForm: boolean;
   endsAt: string;
   endsLabel: string;
+  translations?: Partial<Record<'lg' | 'sw', PopupText>>;
 };
+
+const LANG_NAMES: Record<Lang, string> = { en: 'English', lg: 'Luganda', sw: 'Kiswahili' };
+const LANG_KEY = 'plcc_popup_lang';
+
+/** Words on the pop-up itself. The announcement text comes from the leader who posted it. */
+const UI: Record<Lang, Record<string, string>> = {
+  en: {
+    badge: 'Announcement', language: 'Language', register: 'Register to volunteer', notNow: 'Not this time', read: 'I’ve read this',
+    closes: 'Registration closes {date} (church time).', more: '{n} more announcement(s) after this.',
+    formTitle: 'Volunteer registration', name: 'Full name', phone: 'Phone number', email: 'Email', optional: '(optional)',
+    serve: 'Where would you like to serve?', anyDept: 'Any department (where needed)', when: 'When are you available?',
+    whenHint: 'e.g. All night, before midnight, setup on the 31st', else: 'Anything else?', send: 'Send registration', sending: 'Sending…',
+    back: 'Back', private: 'Your details go to PLCC Church Administration only.', thanksTitle: 'Thank you for stepping forward!',
+    thanks: 'Your registration has been sent to PLCC Church Administration. They will get back to you. God bless you!', close: 'Close',
+    englishOnly: 'This announcement is in English only.',
+    closedTitle: 'Registration has closed', sendFail: 'We couldn’t send your registration. Please check your connection and try again.',
+  },
+  lg: {
+    badge: 'Ekirango', language: 'Olulimi', register: 'Weewandiise okwewaayo', notNow: 'Si kati', read: 'Nkisomye',
+    closes: 'Okwewandiisa kuggalwa {date} (essaawa z’ekkanisa).', more: 'Waliwo ebirango {n} ebirala oluvannyuma lw’kino.',
+    formTitle: 'Okwewandiisa okwewaayo', name: 'Erinnya lyo lyonna', phone: 'Ennamba y’essimu', email: 'Email', optional: '(si kya buwaze)',
+    serve: 'Wandyagadde kuweereza mu kitongole ki?', anyDept: 'Ekitongole kyonna (we beetaaga)', when: 'Oba weetegefu ddi?',
+    whenHint: 'okug. Ekiro kyonna, nga ttumbi terinnatuuka, okutegeka nga 31', else: 'Ekirala kyonna?', send: 'Weereza', sending: 'Kiweerezebwa…',
+    back: 'Ddayo', private: 'Ebikukwatako bigenda eri Abakulira Ekkanisa ya PLCC bokka.', thanksTitle: 'Webale nnyo okwewaayo!',
+    thanks: 'Okwewandiisa kwo kuweerezeddwa eri Abakulira Ekkanisa ya PLCC. Bajja kukuddamu. Katonda akuwe omukisa!', close: 'Ggalawo',
+    englishOnly: 'Ekirango kino kiri mu Lungereza kyokka.',
+    closedTitle: 'Okwewandiisa kuggaddwa', sendFail: 'Tetusobodde kuweereza kwewandiisa kwo. Kebera akatimbe ogezeeko nate.',
+  },
+  sw: {
+    badge: 'Tangazo', language: 'Lugha', register: 'Jiandikishe kujitolea', notNow: 'Si wakati huu', read: 'Nimesoma',
+    closes: 'Usajili unafungwa {date} (saa za kanisa).', more: 'Matangazo {n} zaidi baada ya hili.',
+    formTitle: 'Usajili wa kujitolea', name: 'Jina kamili', phone: 'Namba ya simu', email: 'Barua pepe', optional: '(si lazima)',
+    serve: 'Ungependa kuhudumu katika idara gani?', anyDept: 'Idara yoyote (inapohitajika)', when: 'Unapatikana lini?',
+    whenHint: 'mf. Usiku mzima, kabla ya saa sita usiku, maandalizi tarehe 31', else: 'Jambo lingine lolote?', send: 'Tuma usajili', sending: 'Inatuma…',
+    back: 'Rudi', private: 'Taarifa zako zinatumwa kwa Utawala wa Kanisa la PLCC pekee.', thanksTitle: 'Asante kwa kujitokeza!',
+    thanks: 'Usajili wako umetumwa kwa Utawala wa Kanisa la PLCC. Watawasiliana nawe. Mungu akubariki!', close: 'Funga',
+    englishOnly: 'Tangazo hili liko kwa Kiingereza pekee.',
+    closedTitle: 'Usajili umefungwa', sendFail: 'Hatukuweza kutuma usajili wako. Tafadhali angalia mtandao wako ujaribu tena.',
+  },
+};
+
+/** Saved choice → website language cookie → phone language → English. */
+function startingLang(): Lang {
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved === 'en' || saved === 'lg' || saved === 'sw') return saved;
+  } catch {
+    /* private mode */
+  }
+  const cookie = typeof document !== 'undefined' ? document.cookie.match(/(?:^|; )plcc_lang=(en|lg|sw)/)?.[1] : undefined;
+  if (cookie) return cookie as Lang;
+  const nav = typeof navigator !== 'undefined' ? (navigator.languages || [navigator.language]).map((l) => String(l).toLowerCase()) : [];
+  if (nav.some((l) => l.startsWith('lg'))) return 'lg';
+  if (nav.some((l) => l.startsWith('sw'))) return 'sw';
+  return 'en';
+}
+
+/** The deadline in the chosen language (Kampala time). */
+function deadlineIn(lang: Lang, iso: string, fallback: string): string {
+  if (lang === 'en') return fallback;
+  try {
+    // Kiswahili month names; Luganda isn't in browsers' date lists, so numbers (31/12/2026, 22:00).
+    return lang === 'sw'
+      ? new Intl.DateTimeFormat('sw', { timeZone: 'Africa/Kampala', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: false }).format(new Date(iso))
+      : new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Kampala', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+  } catch {
+    return fallback;
+  }
+}
 
 type Props = {
   /** Origin of PLCC ONE / Canaan, e.g. "https://one.plccone.org" ("" when running inside Canaan). */
@@ -61,6 +133,18 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [closedMsg, setClosedMsg] = useState('');
+  const [lang, setLangState] = useState<Lang>('en');
+  useEffect(() => setLangState(startingLang()), []);
+  const setLang = (next: Lang) => {
+    setLangState(next);
+    try {
+      localStorage.setItem(LANG_KEY, next);
+    } catch {
+      /* private mode */
+    }
+  };
+  const t = (key: string, vars?: Record<string, string | number>) =>
+    (UI[lang][key] || UI.en[key]).replace(/\{(\w+)\}/g, (_, k) => String(vars?.[k] ?? ''));
   const [form, setForm] = useState({ name: '', phone: '', email: '', departments: [] as string[], availability: '', notes: '', website: '' });
   const dialogRef = useRef<HTMLDivElement>(null);
   const url = endpoint || `${apiBase.replace(/\/$/, '')}/api/vault?resource=popups`;
@@ -143,7 +227,7 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
       }
       if (!res.ok || !data?.ok) {
         if (answer === 'registered') {
-          setError(data?.error || 'We couldn’t send your registration. Please check your connection and try again.');
+          setError(lang === 'en' && data?.error ? data.error : t('sendFail'));
           return;
         }
         // A read receipt that didn't reach the server shouldn't trap anyone: the device remembers it.
@@ -155,7 +239,7 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
         next(current.id);
       }
     } catch {
-      if (answer === 'registered') setError('We couldn’t send your registration. Please check your connection and try again.');
+      if (answer === 'registered') setError(t('sendFail'));
       else next(current.id);
     } finally {
       setBusy(false);
@@ -163,9 +247,14 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
   };
 
   if (!current) return null;
+  // Languages this announcement can be read in (English always; others when the leader added them).
+  const langs: Lang[] = ['en', ...(['lg', 'sw'] as const).filter((l) => current.translations?.[l])];
+  const textLang: Lang = langs.includes(lang) ? lang : 'en';
+  const text: PopupText = textLang === 'en' ? current : (current.translations![textLang as 'lg' | 'sw'] as PopupText);
   const toggleDept = (d: string) =>
     setForm((f) => ({ ...f, departments: f.departments.includes(d) ? f.departments.filter((x) => x !== d) : [...f.departments, d] }));
-  const deptOptions = ['Any department (where needed)', ...departments];
+  const ANY = 'Any department (where needed)'; // stored in English so Church Administration can read it
+  const deptOptions = [ANY, ...departments];
 
   return (
     <div className="plcc-pop-overlay" role="presentation">
@@ -184,25 +273,35 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
         {!current.mustAnswer && view === 'notice' && (
           <button type="button" className="plcc-pop-x" aria-label="Close" onClick={() => next(current.id)}>×</button>
         )}
-        <div className="plcc-pop-badge">Announcement</div>
+        <div className="plcc-pop-top" style={!current.mustAnswer && view === 'notice' ? { paddingRight: 40 } : undefined}>
+          <div className="plcc-pop-badge">{t('badge')}</div>
+          <div className="plcc-pop-langs" role="group" aria-label={t('language')}>
+            {(['en', 'lg', 'sw'] as Lang[]).map((l) => (
+              <button key={l} type="button" aria-pressed={lang === l} className={`plcc-pop-lang${lang === l ? ' on' : ''}`} onClick={() => setLang(l)}>
+                {LANG_NAMES[l]}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {view === 'notice' && (
           <>
-            <h2 id="plcc-pop-title" className="plcc-pop-title">{current.title}</h2>
-            <div className="plcc-pop-body">{current.body}</div>
-            {current.signature && <p className="plcc-pop-sign">{current.signature}</p>}
-            {current.volunteerForm && <p className="plcc-pop-deadline">Registration closes {current.endsLabel} (church time).</p>}
+            {textLang !== lang && <p className="plcc-pop-small" style={{ marginTop: 12 }}>{t('englishOnly')}</p>}
+            <h2 id="plcc-pop-title" className="plcc-pop-title" lang={textLang}>{text.title}</h2>
+            <div className="plcc-pop-body" lang={textLang}>{text.body}</div>
+            {(text.signature || current.signature) && <p className="plcc-pop-sign">{text.signature || current.signature}</p>}
+            {current.volunteerForm && <p className="plcc-pop-deadline">{t('closes', { date: deadlineIn(lang, current.endsAt, current.endsLabel) })}</p>}
             <div className="plcc-pop-actions">
               {current.volunteerForm ? (
                 <>
-                  <button type="button" className="plcc-pop-primary" disabled={busy} onClick={() => setView('form')}>Register to volunteer</button>
-                  <button type="button" className="plcc-pop-secondary" disabled={busy} onClick={() => void send('declined')}>Not this time</button>
+                  <button type="button" className="plcc-pop-primary" disabled={busy} onClick={() => setView('form')}>{t('register')}</button>
+                  <button type="button" className="plcc-pop-secondary" disabled={busy} onClick={() => void send('declined')}>{t('notNow')}</button>
                 </>
               ) : (
-                <button type="button" className="plcc-pop-primary" disabled={busy} onClick={() => void send('acknowledged')}>I’ve read this</button>
+                <button type="button" className="plcc-pop-primary" disabled={busy} onClick={() => void send('acknowledged')}>{t('read')}</button>
               )}
             </div>
-            {current.mustAnswer && queue.length > 1 && <p className="plcc-pop-small">{queue.length - 1} more announcement{queue.length > 2 ? 's' : ''} after this.</p>}
+            {current.mustAnswer && queue.length > 1 && <p className="plcc-pop-small">{t('more', { n: queue.length - 1 })}</p>}
           </>
         )}
 
@@ -213,57 +312,57 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
               void send('registered');
             }}
           >
-            <h2 id="plcc-pop-title" className="plcc-pop-title">Volunteer registration</h2>
-            <p className="plcc-pop-small" style={{ marginTop: 0 }}>{current.title}</p>
-            <label className="plcc-pop-label">Full name
+            <h2 id="plcc-pop-title" className="plcc-pop-title">{t('formTitle')}</h2>
+            <p className="plcc-pop-small" style={{ marginTop: 0 }}>{text.title}</p>
+            <label className="plcc-pop-label">{t('name')}
               <input className="plcc-pop-input" required value={form.name} autoComplete="name" onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </label>
-            <label className="plcc-pop-label">Phone number
+            <label className="plcc-pop-label">{t('phone')}
               <input className="plcc-pop-input" required type="tel" value={form.phone} autoComplete="tel" placeholder="+256 …" onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             </label>
-            <label className="plcc-pop-label">Email <span className="plcc-pop-opt">(optional)</span>
+            <label className="plcc-pop-label">{t('email')} <span className="plcc-pop-opt">{t('optional')}</span>
               <input className="plcc-pop-input" type="email" value={form.email} autoComplete="email" onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </label>
             <fieldset className="plcc-pop-fieldset">
-              <legend className="plcc-pop-label" style={{ marginBottom: 6 }}>Where would you like to serve?</legend>
+              <legend className="plcc-pop-label" style={{ marginBottom: 6 }}>{t('serve')}</legend>
               <div className="plcc-pop-chips">
                 {deptOptions.map((d) => (
-                  <button type="button" key={d} aria-pressed={form.departments.includes(d)} className={`plcc-pop-chip${form.departments.includes(d) ? ' on' : ''}`} onClick={() => toggleDept(d)}>{d}</button>
+                  <button type="button" key={d} aria-pressed={form.departments.includes(d)} className={`plcc-pop-chip${form.departments.includes(d) ? ' on' : ''}`} onClick={() => toggleDept(d)}>{d === ANY ? t('anyDept') : d}</button>
                 ))}
               </div>
             </fieldset>
-            <label className="plcc-pop-label">When are you available? <span className="plcc-pop-opt">(optional)</span>
-              <input className="plcc-pop-input" value={form.availability} placeholder="e.g. All night, before midnight, setup on the 31st" onChange={(e) => setForm({ ...form, availability: e.target.value })} />
+            <label className="plcc-pop-label">{t('when')} <span className="plcc-pop-opt">{t('optional')}</span>
+              <input className="plcc-pop-input" value={form.availability} placeholder={t('whenHint')} onChange={(e) => setForm({ ...form, availability: e.target.value })} />
             </label>
-            <label className="plcc-pop-label">Anything else? <span className="plcc-pop-opt">(optional)</span>
+            <label className="plcc-pop-label">{t('else')} <span className="plcc-pop-opt">{t('optional')}</span>
               <textarea className="plcc-pop-input" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </label>
             <input aria-hidden="true" tabIndex={-1} autoComplete="off" className="plcc-pop-trap" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
             {error && <p role="alert" className="plcc-pop-error">{error}</p>}
             <div className="plcc-pop-actions">
-              <button type="submit" className="plcc-pop-primary" disabled={busy}>{busy ? 'Sending…' : 'Send registration'}</button>
-              <button type="button" className="plcc-pop-secondary" disabled={busy} onClick={() => { setView('notice'); setError(''); }}>Back</button>
+              <button type="submit" className="plcc-pop-primary" disabled={busy}>{busy ? t('sending') : t('send')}</button>
+              <button type="button" className="plcc-pop-secondary" disabled={busy} onClick={() => { setView('notice'); setError(''); }}>{t('back')}</button>
             </div>
-            {!me && <p className="plcc-pop-small">Your details go to PLCC Church Administration only.</p>}
+            {!me && <p className="plcc-pop-small">{t('private')}</p>}
           </form>
         )}
 
         {view === 'thanks' && (
           <>
-            <h2 id="plcc-pop-title" className="plcc-pop-title">Thank you for stepping forward!</h2>
-            <p className="plcc-pop-body">Your registration has been sent to PLCC Church Administration. They will get back to you. God bless you!</p>
+            <h2 id="plcc-pop-title" className="plcc-pop-title">{t('thanksTitle')}</h2>
+            <p className="plcc-pop-body">{t('thanks')}</p>
             <div className="plcc-pop-actions">
-              <button type="button" className="plcc-pop-primary" onClick={() => next(current.id)}>Close</button>
+              <button type="button" className="plcc-pop-primary" onClick={() => next(current.id)}>{t('close')}</button>
             </div>
           </>
         )}
 
         {view === 'closed' && (
           <>
-            <h2 id="plcc-pop-title" className="plcc-pop-title">Registration has closed</h2>
+            <h2 id="plcc-pop-title" className="plcc-pop-title">{t('closedTitle')}</h2>
             <p className="plcc-pop-body">{closedMsg}</p>
             <div className="plcc-pop-actions">
-              <button type="button" className="plcc-pop-primary" onClick={() => next(current.id)}>Close</button>
+              <button type="button" className="plcc-pop-primary" onClick={() => next(current.id)}>{t('close')}</button>
             </div>
           </>
         )}
@@ -275,6 +374,10 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
 const STYLES = `
 .plcc-pop-overlay{position:fixed;inset:0;z-index:2147483000;background:rgba(6,20,14,.72);display:flex;align-items:center;justify-content:center;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom));font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 .plcc-pop-card{position:relative;width:100%;max-width:520px;max-height:calc(100dvh - 32px);overflow-y:auto;background:#FBF7EE;color:#14241c;border-radius:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.55);padding:26px 22px 22px;border-top:6px solid #D4A64A;outline:none}
+.plcc-pop-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.plcc-pop-langs{display:inline-flex;gap:4px;background:#efe7d4;border-radius:999px;padding:4px}
+.plcc-pop-lang{min-height:36px;border:0;border-radius:999px;background:transparent;color:#24342c;font-size:13px;font-weight:700;padding:0 12px;cursor:pointer}
+.plcc-pop-lang.on{background:#1d372c;color:#fff}
 .plcc-pop-badge{display:inline-block;background:#1d372c;color:#F3E3BC;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;border-radius:999px;padding:6px 12px}
 .plcc-pop-title{margin:14px 0 10px;font-family:Fraunces,Georgia,serif;font-size:24px;line-height:1.2;font-weight:700;color:#14241c}
 .plcc-pop-body{white-space:pre-wrap;font-size:16px;line-height:1.55;color:#24342c}
