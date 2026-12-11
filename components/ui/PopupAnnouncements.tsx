@@ -24,6 +24,8 @@ type Popup = {
   endsAt: string;
   endsLabel: string;
   translations?: Partial<Record<'lg' | 'sw', PopupText>>;
+  /** Linked RSVP event: "Register" opens its sign-up page instead of the form here. */
+  rsvpUrl?: string | null;
 };
 
 const LANG_NAMES: Record<Lang, string> = { en: 'English', lg: 'Luganda', sw: 'Kiswahili' };
@@ -32,7 +34,7 @@ const LANG_KEY = 'plcc_popup_lang';
 /** Words on the pop-up itself. The announcement text comes from the leader who posted it. */
 const UI: Record<Lang, Record<string, string>> = {
   en: {
-    badge: 'Announcement', language: 'Language', register: 'Register to volunteer', notNow: 'Not this time', read: 'I’ve read this',
+    badge: 'Announcement', language: 'Language', register: 'Register to volunteer', rsvp: 'RSVP now', notNow: 'Not this time', read: 'I’ve read this',
     closes: 'Registration closes {date} (church time).', more: '{n} more announcement(s) after this.',
     formTitle: 'Volunteer registration', name: 'Full name', phone: 'Phone number', email: 'Email', optional: '(optional)',
     serve: 'Where would you like to serve?', anyDept: 'Any department (where needed)', when: 'When are you available?',
@@ -43,7 +45,7 @@ const UI: Record<Lang, Record<string, string>> = {
     closedTitle: 'Registration has closed', sendFail: 'We couldn’t send your registration. Please check your connection and try again.',
   },
   lg: {
-    badge: 'Ekirango', language: 'Olulimi', register: 'Weewandiise okwewaayo', notNow: 'Si kati', read: 'Nkisomye',
+    badge: 'Ekirango', language: 'Olulimi', register: 'Weewandiise okwewaayo', rsvp: 'Weewandiise kati', notNow: 'Si kati', read: 'Nkisomye',
     closes: 'Okwewandiisa kuggalwa {date} (essaawa z’ekkanisa).', more: 'Waliwo ebirango {n} ebirala oluvannyuma lw’kino.',
     formTitle: 'Okwewandiisa okwewaayo', name: 'Erinnya lyo lyonna', phone: 'Ennamba y’essimu', email: 'Email', optional: '(si kya buwaze)',
     serve: 'Wandyagadde kuweereza mu kitongole ki?', anyDept: 'Ekitongole kyonna (we beetaaga)', when: 'Oba weetegefu ddi?',
@@ -54,7 +56,7 @@ const UI: Record<Lang, Record<string, string>> = {
     closedTitle: 'Okwewandiisa kuggaddwa', sendFail: 'Tetusobodde kuweereza kwewandiisa kwo. Kebera akatimbe ogezeeko nate.',
   },
   sw: {
-    badge: 'Tangazo', language: 'Lugha', register: 'Jiandikishe kujitolea', notNow: 'Si wakati huu', read: 'Nimesoma',
+    badge: 'Tangazo', language: 'Lugha', register: 'Jiandikishe kujitolea', rsvp: 'Jiandikishe sasa', notNow: 'Si wakati huu', read: 'Nimesoma',
     closes: 'Usajili unafungwa {date} (saa za kanisa).', more: 'Matangazo {n} zaidi baada ya hili.',
     formTitle: 'Usajili wa kujitolea', name: 'Jina kamili', phone: 'Namba ya simu', email: 'Barua pepe', optional: '(si lazima)',
     serve: 'Ungependa kuhudumu katika idara gani?', anyDept: 'Idara yoyote (inapohitajika)', when: 'Unapatikana lini?',
@@ -247,6 +249,37 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
   };
 
   if (!current) return null;
+  /** Open the linked RSVP page. Opened first (so phones don't block it), then the answer is sent. */
+  const openRsvp = () => {
+    const target = current.rsvpUrl!;
+    const sameApp = (() => {
+      try {
+        return new URL(target, window.location.href).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    })();
+    const record = async () => {
+      try {
+        await fetch(url, {
+          method: 'POST',
+          keepalive: true,
+          headers: await headers(),
+          body: JSON.stringify({ action: 'answer', id: current.id, answer: 'acknowledged', source: `${SOURCE[platform]} (RSVP)` }),
+        });
+      } catch {
+        /* the device still remembers */
+      }
+    };
+    rememberAnswered(current.id);
+    if (sameApp) {
+      void record().finally(() => window.location.assign(target));
+    } else {
+      window.open(target, '_blank', 'noopener');
+      void record();
+      next(current.id);
+    }
+  };
   // Languages this announcement can be read in (English always; others when the leader added them).
   const langs: Lang[] = ['en', ...(['lg', 'sw'] as const).filter((l) => current.translations?.[l])];
   const textLang: Lang = langs.includes(lang) ? lang : 'en';
@@ -290,9 +323,14 @@ export default function PopupAnnouncements({ apiBase = '', endpoint, platform, g
             <h2 id="plcc-pop-title" className="plcc-pop-title" lang={textLang}>{text.title}</h2>
             <div className="plcc-pop-body" lang={textLang}>{text.body}</div>
             {(text.signature || current.signature) && <p className="plcc-pop-sign">{text.signature || current.signature}</p>}
-            {current.volunteerForm && <p className="plcc-pop-deadline">{t('closes', { date: deadlineIn(lang, current.endsAt, current.endsLabel) })}</p>}
+            {(current.volunteerForm || current.rsvpUrl) && <p className="plcc-pop-deadline">{t('closes', { date: deadlineIn(lang, current.endsAt, current.endsLabel) })}</p>}
             <div className="plcc-pop-actions">
-              {current.volunteerForm ? (
+              {current.rsvpUrl ? (
+                <>
+                  <button type="button" className="plcc-pop-primary" disabled={busy} onClick={openRsvp}>{current.volunteerForm ? t('register') : t('rsvp')}</button>
+                  <button type="button" className="plcc-pop-secondary" disabled={busy} onClick={() => void send('declined')}>{t('notNow')}</button>
+                </>
+              ) : current.volunteerForm ? (
                 <>
                   <button type="button" className="plcc-pop-primary" disabled={busy} onClick={() => setView('form')}>{t('register')}</button>
                   <button type="button" className="plcc-pop-secondary" disabled={busy} onClick={() => void send('declined')}>{t('notNow')}</button>
