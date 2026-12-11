@@ -12,6 +12,9 @@ import { MemberGate } from './components/auth/MemberGate';
 import { LazyRoute } from './components/routing/LazyRoute';
 import { OpenInAppBanner } from './components/ui/OpenInAppBanner';
 import { UpdateBanner } from './components/ui/UpdateBanner';
+import PopupAnnouncements from './components/ui/PopupAnnouncements';
+import { supabase } from './lib/supabase';
+import { VAULT_PUBLIC_ORIGIN } from './lib/staffVaultAccess';
 import { AppNav } from './components/ui/AppNav';
 
 /**
@@ -39,12 +42,27 @@ const DepartmentInvitePage = lazy(() => import('./pages/DepartmentInvitePage'));
 const MemberProfilePage = lazy(() => import('./pages/MemberProfilePage'));
 const KaLinkMusicPage = lazy(() => import('./pages/KaLinkMusicPage').then((m) => ({ default: m.KaLinkMusicPage })));
 
+/** Pop-up announcements leaders publish in PLCC Canaan (Dec 11 2026). */
+const KaLinkPopups: React.FC = () => {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return null;
+  return (
+    <PopupAnnouncements
+      apiBase={VAULT_PUBLIC_ORIGIN}
+      platform="kalink"
+      userKey={user?.id ?? null}
+      getToken={async () => (await supabase.auth.getSession()).data.session?.access_token ?? null}
+    />
+  );
+};
+
 /** Phone-width column on phones; full-width two-pane chat on desktop (see pages/ChatHome). */
 const AppShell: React.FC = () => (
   <div className="min-h-screen max-w-[500px] lg:max-w-[1400px] mx-auto bg-eggshell shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_12px_40px_rgba(0,0,0,0.06)] flex flex-col relative">
     <OpenInAppBanner />
     {/* "A new version is ready — Update" after each fix or upgrade. */}
     <UpdateBanner appName="Ka Link" />
+    <KaLinkPopups />
     <Routes>
       <Route path="/" element={<Navigate to="/community/chat" replace />} />
       <Route path="/community" element={<Navigate to="/community/chat" replace />} />
