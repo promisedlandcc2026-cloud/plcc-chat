@@ -863,7 +863,7 @@ export const CommunityChatPage: React.FC = () => {
                       <Lock size={18} className="shrink-0" aria-hidden />
                       <div className="min-w-0">
                         <p className="kl-row-title">{channel.name}</p>
-                        <p className="text-xs opacity-70">Invite only</p>
+                        <p className="text-xs opacity-70">Members of this ministry only</p>
                       </div>
                     </li>
                   ))}
