@@ -46,7 +46,7 @@ export const PollComposerSheet: React.FC<{
 
   return (
     <Portal>
-      <div className="fixed inset-0 z-50 bg-black/40 flex items-end lg:items-center justify-center" onClick={busy ? undefined : onCancel}>
+      <div className="fixed inset-0 z-[500] bg-black/40 flex items-end lg:items-center justify-center" onClick={busy ? undefined : onCancel}>
         <form
           onSubmit={submit}
           onClick={(e) => e.stopPropagation()}

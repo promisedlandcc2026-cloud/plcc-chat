@@ -19,7 +19,7 @@ const REASONS: Array<[DmReportReason, string]> = [
 
 const Backdrop: React.FC<{ onClose: () => void; children: React.ReactNode }> = ({ onClose, children }) => (
   <Portal>
-    <div className="fixed inset-0 z-[400] bg-black/40 flex items-end lg:items-center justify-center" onClick={onClose}>
+    <div className="fixed inset-0 z-[500] bg-black/40 flex items-end lg:items-center justify-center" onClick={onClose}>
       {children}
     </div>
   </Portal>

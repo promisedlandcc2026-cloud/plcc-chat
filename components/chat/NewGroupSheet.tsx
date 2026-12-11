@@ -37,7 +37,7 @@ export const NewGroupSheet: React.FC<{
 
   return (
     <Portal>
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-end lg:items-center justify-center" onClick={onClose}>
+    <div className="fixed inset-0 z-[500] bg-black/40 flex items-end lg:items-center justify-center" onClick={onClose}>
       <div
         className="w-full max-w-[500px] lg:max-w-[520px] max-h-[92dvh] overflow-y-auto bg-eggshell rounded-t-3xl lg:rounded-3xl shadow-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
         onClick={(e) => e.stopPropagation()}

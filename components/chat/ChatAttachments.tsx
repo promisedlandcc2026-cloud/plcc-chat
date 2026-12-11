@@ -94,7 +94,7 @@ export const ChatAttachments: React.FC<{
       {viewing ? (
         <Portal>
         <div
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-3"
+          className="fixed inset-0 z-[500] bg-black/90 flex items-center justify-center p-3"
           role="dialog"
           aria-modal="true"
           aria-label="Photo"

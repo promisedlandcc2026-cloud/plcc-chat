@@ -1592,7 +1592,7 @@ export const CommunityChatRoomPage: React.FC = () => {
 
       {requestsOpen ? (
         <Portal>
-          <div className="fixed inset-0 z-50 bg-black/40 flex items-end lg:items-center justify-center" onClick={() => setRequestsOpen(false)}>
+          <div className="fixed inset-0 z-[500] bg-black/40 flex items-end lg:items-center justify-center" onClick={() => setRequestsOpen(false)}>
             <div
               onClick={(e) => e.stopPropagation()}
               role="dialog"
@@ -1668,7 +1668,7 @@ export const CommunityChatRoomPage: React.FC = () => {
 
       {dmMenuOpen ? (
         <Portal>
-          <div className="fixed inset-0 z-[400] bg-black/40 flex items-end lg:items-center justify-center" onClick={() => setDmMenuOpen(false)}>
+          <div className="fixed inset-0 z-[500] bg-black/40 flex items-end lg:items-center justify-center" onClick={() => setDmMenuOpen(false)}>
             <div
               className="w-full max-w-[500px] lg:max-w-[400px] bg-white rounded-t-3xl lg:rounded-3xl shadow-2xl p-2 pb-[max(1rem,env(safe-area-inset-bottom))]"
               onClick={(e) => e.stopPropagation()}

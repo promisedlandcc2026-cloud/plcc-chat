@@ -173,7 +173,7 @@ export const AccountMenu: React.FC = () => {
 
       {open ? (
         <Portal>
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end lg:items-center justify-center" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[500] bg-black/40 flex items-end lg:items-center justify-center" onClick={() => setOpen(false)}>
           <div
             className="chat-menu-surface w-full max-w-[500px] lg:max-w-[420px] max-h-[90dvh] overflow-y-auto bg-white rounded-t-3xl lg:rounded-3xl shadow-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
             onClick={(e) => e.stopPropagation()}

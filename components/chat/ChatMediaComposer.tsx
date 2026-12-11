@@ -147,7 +147,7 @@ export const ChatAttachButton: React.FC<{
 
       {menuOpen ? (
         <Portal>
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end lg:items-center justify-center" onClick={() => setMenuOpen(false)}>
+        <div className="fixed inset-0 z-[500] bg-black/40 flex items-end lg:items-center justify-center" onClick={() => setMenuOpen(false)}>
           <div
             className={`chat-menu-surface w-full max-w-[500px] lg:max-w-[460px] rounded-t-3xl lg:rounded-3xl bg-white shadow-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] grid gap-3 ${
               [3, 5, 6].includes((hasCamera ? 3 : 2) + (onPoll ? 1 : 0) + (onShareCard ? 1 : 0) + (onRequest ? 1 : 0)) ? 'grid-cols-3' : 'grid-cols-2'
@@ -193,7 +193,7 @@ export const ChatAttachButton: React.FC<{
 
       {pending ? (
         <Portal>
-        <div className="fixed inset-0 z-50 bg-black/85 flex flex-col" role="dialog" aria-modal="true" aria-label="Send file">
+        <div className="fixed inset-0 z-[500] bg-black/85 flex flex-col" role="dialog" aria-modal="true" aria-label="Send file">
           <div className="flex justify-end p-3">
             <button
               type="button"

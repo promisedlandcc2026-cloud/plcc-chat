@@ -986,7 +986,7 @@ export const CommunityChatPage: React.FC = () => {
 
       {rowMenu ? (
         <Portal>
-          <div className="fixed inset-0 z-50 bg-black/40 flex items-end lg:items-center justify-center" onClick={() => setRowMenu(null)}>
+          <div className="fixed inset-0 z-[500] bg-black/40 flex items-end lg:items-center justify-center" onClick={() => setRowMenu(null)}>
             <div
               className="w-full max-w-[500px] lg:max-w-[400px] bg-white rounded-t-3xl lg:rounded-3xl shadow-2xl p-2 pb-[max(1rem,env(safe-area-inset-bottom))]"
               onClick={(e) => e.stopPropagation()}
@@ -1101,7 +1101,7 @@ export const CommunityChatPage: React.FC = () => {
       {confirmDelete ? (
         <Portal>
           <div
-            className="fixed inset-0 z-50 bg-black/40 flex items-end lg:items-center justify-center"
+            className="fixed inset-0 z-[500] bg-black/40 flex items-end lg:items-center justify-center"
             onClick={() => !deleting && setConfirmDelete(null)}
           >
             <div
@@ -1147,7 +1147,7 @@ export const CommunityChatPage: React.FC = () => {
 
       {newChatOpen ? (
         <div
-          className="fixed inset-0 z-[300] flex flex-col justify-end bg-black/40"
+          className="fixed inset-0 z-[500] flex flex-col justify-end bg-black/40"
           role="dialog"
           aria-modal="true"
           aria-label="New chat"
