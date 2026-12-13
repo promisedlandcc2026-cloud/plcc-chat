@@ -243,3 +243,11 @@
     flex-shrink: 0;
   }
 }
+
+/* Dec 13: unfolded Fold / small tablets (768–1023px wide, short screens).
+   The room card could shrink to the screen height, so its buttons spilled out under
+   the People / Bible / Info bar. Keep it at its full height; the page scrolls instead. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .kl-room .pr-content:not([data-mobile-bible-view]) > .pr-room { flex-shrink: 0; }
+  .kl-room .pr-content:not([data-mobile-bible-view]) > .pr-side { flex-shrink: 0; }
+}

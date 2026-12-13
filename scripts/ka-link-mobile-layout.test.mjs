@@ -26,3 +26,13 @@ test('Leave Room moves into the tabs and new pieces stay hidden on computers', (
   assert.match(room, /pr-ctl pr-ctl-mic/);
   assert.match(room, /onMore=\{\(\) => setMoreOpen\(true\)\}/);
 });
+
+// Dec 13: unfolded Fold (768–1023px, short screen) — the room card must not shrink,
+// or its buttons spill under the People / Bible / Info bar.
+import { test as foldTest } from 'node:test';
+import foldAssert from 'node:assert/strict';
+import { readFileSync as foldRead } from 'node:fs';
+foldTest('unfolded Fold: room card keeps its full height', () => {
+  const css = foldRead(new URL('../ka-link-mobile.css', import.meta.url), 'utf8');
+  foldAssert.match(css, /@media \(min-width: 768px\) and \(max-width: 1023px\) \{\s*\.kl-room \.pr-content:not\(\[data-mobile-bible-view\]\) > \.pr-room \{ flex-shrink: 0; \}/);
+});
