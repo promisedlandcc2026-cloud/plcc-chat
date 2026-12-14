@@ -1,3 +1,4 @@
+import { RoomDailyVerse } from '../components/chat/RoomDailyVerse';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { OnlineDot } from '../components/people/OnlineDot';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -159,7 +160,7 @@ function visibilityLabel(visibility: string | null): string {
   return 'Channel';
 }
 
-export const CommunityChatPage: React.FC = () => {
+export const CommunityChatPage: React.FC<{ showDailyVerse?: boolean }> = ({ showDailyVerse = false }) => {
   /** Desktop: the conversation open on the right, highlighted in the list. */
   const { channelId: activeChannelId } = useParams();
   const { identity: me, user: authUser } = useAuth();
@@ -1246,6 +1247,7 @@ export const CommunityChatPage: React.FC = () => {
           </div>
         </div>
       ) : null}
+      {showDailyVerse && <RoomDailyVerse />}
       {/* Bible on the home screen (members asked for it here, not only inside a Ka Link). */}
       <Link to="/bible" className="kl-bible" data-testid="home-bible-card">
         <span className="kl-bible-icon">

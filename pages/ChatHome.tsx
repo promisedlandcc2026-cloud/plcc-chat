@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+import { RoomDailyVerse } from '../components/chat/RoomDailyVerse';
 
 const CommunityChatPage = lazy(() =>
   import('./CommunityChat').then((m) => ({ default: m.CommunityChatPage }))
@@ -44,7 +45,7 @@ export const ChatHome: React.FC = () => {
   if (!desktop) {
     return (
       <Suspense fallback={<Pending label="Loading Chat…" />}>
-        {channelId ? <CommunityChatRoomPage key={channelId} /> : <CommunityChatPage />}
+        {channelId ? <CommunityChatRoomPage key={channelId} /> : <CommunityChatPage showDailyVerse />}
       </Suspense>
     );
   }
@@ -64,13 +65,15 @@ export const ChatHome: React.FC = () => {
             <CommunityChatRoomPage key={channelId} />
           </Suspense>
         ) : (
-          <div className="kl-empty-pane flex-1 flex flex-col items-center justify-center text-center px-10">
-            <img src="/ka-link-gold-logo.png" alt="" width={168} height={56} className="kl-empty-logo" draggable={false} />
-            <p className="mt-6 text-xl font-semibold text-[#14261c]">Welcome to PLCC Ka Link</p>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#5f6f64]">
-              Choose a prayer gathering, ministry channel or person on the left. Live Ka Links open right here.
-            </p>
-          </div>
+          <main className="kl-empty-pane min-h-0 flex-1 overflow-y-auto" aria-label="Ka Link lobby">
+            <header className="kl-room-hero flex items-center">
+              <h1 className="font-display text-3xl font-bold">Welcome to PLCC Ka Link</h1>
+            </header>
+            <div className="mx-auto max-w-3xl px-6 py-5">
+              <p className="text-sm text-[#52645a]">Choose a prayer gathering, ministry channel or person from the sidebar.</p>
+              <RoomDailyVerse />
+            </div>
+          </main>
         )}
       </section>
     </div>

@@ -77,7 +77,6 @@ import {
   toggleReaction,
 } from '../lib/chatMessageUtils';
 import { POLL_MESSAGE_PREFIX, REQUEST_PREFIX, type ChatRequest, type ChatRequestAction, isCardMessageText, type ChatCard, type ChatEventCard, type ChatServeCard, type ChatMentionPerson, type ChatPinned, type ChatPoll, type ChatSearchHit } from '../lib/communityChatTypes';
-import { RoomDailyVerse } from '../components/chat/RoomDailyVerse';
 import { GroupInfoSheet } from '../components/chat/GroupInfoSheet';
 import { CHAT_LEADER_ROLES } from '../lib/chatRoles';
 import { FALLBACK_POLL_MS, markReadDue, reloadDelayMs } from '../lib/chatPace';
@@ -987,14 +986,16 @@ export const CommunityChatRoomPage: React.FC = () => {
 
   return (
     <main className={`ka-link-chat-surface chat-conversation min-w-0 flex-1 bg-white flex flex-col min-h-[70vh] lg:h-full lg:min-h-0 lg:overflow-hidden ${isDm ? 'px-4 lg:px-8 pt-4 lg:pt-5 pb-2' : 'kl-room-redesign'}`}>
-      <div className={`flex min-w-0 flex-wrap items-center justify-between gap-x-2 ${isDm ? 'mb-4 border-b border-[#ded8cb] pb-3' : 'kl-room-hero'}`}>
+      <nav className="kl-room-mobile-nav sticky top-0 z-30 shrink-0 lg:hidden" aria-label="Chat navigation">
         <Link
           to={isDm ? '/community/chat?tab=messages' : '/community/chat'}
-          className="inline-flex shrink-0 items-center gap-1 text-burgundy text-sm font-bold min-h-[44px] lg:hidden"
+          className="inline-flex min-h-[44px] items-center gap-2 px-3 text-sm font-bold"
         >
           <ArrowLeft size={18} aria-hidden />
-          Channels
+          Back to lobby
         </Link>
+      </nav>
+      <div className={`flex min-w-0 flex-wrap items-center justify-between gap-x-2 ${isDm ? 'mb-4 border-b border-[#ded8cb] pb-3' : 'kl-room-hero'}`}>
         {!isDm && <span className="kl-room-emblem" aria-hidden />}
         <div className="min-w-0 flex-1">
           {isDm && partnerId ? (
@@ -1369,7 +1370,6 @@ export const CommunityChatRoomPage: React.FC = () => {
           ))
         )}
         <TypingBubble typers={live.typers} label={live.typingText} isDm={isDm} />
-        {!isDm && !loading && !error && <RoomDailyVerse />}
         <div ref={bottomRef} />
       </div></div>
 
