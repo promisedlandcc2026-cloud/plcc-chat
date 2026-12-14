@@ -935,6 +935,15 @@ html.tribes-forest .kl-light .bg-white { background-color: #ffffff !important; }
 }
 @media (prefers-reduced-motion: reduce) { .kv-wave.is-live i, .kv-orb.is-live { animation: none; } }
 
+/* Keep the mobile return link visible without pinning the full room hero. */
+.kl-room-mobile-nav {
+  padding-top: env(safe-area-inset-top, 0px);
+  background: #fbf9f5;
+  color: #153225;
+  border-bottom: 1px solid #e5e0d5;
+}
+.kl-room-mobile-nav a { color: inherit; }
+
 /* Ka Link group rooms share the workspace palette and keep the thread independently scrollable. */
 .kl-room-redesign { background: #fbf9f5; }
 .kl-room-hero {
