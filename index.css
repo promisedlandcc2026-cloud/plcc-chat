@@ -934,3 +934,109 @@ html.tribes-forest .kl-light .bg-white { background-color: #ffffff !important; }
   50% { box-shadow: 0 0 0 10px rgba(217, 180, 94, .28), 0 0 70px rgba(241, 213, 138, .7), inset 0 0 30px rgba(0, 0, 0, .45); }
 }
 @media (prefers-reduced-motion: reduce) { .kv-wave.is-live i, .kv-orb.is-live { animation: none; } }
+
+/* Ka Link group rooms share the workspace palette and keep the thread independently scrollable. */
+.kl-room-redesign { background: #fbf9f5; }
+.kl-room-hero {
+  flex: none;
+  padding: .75rem 1rem;
+  min-height: 100px;
+  color: #fffdf7;
+  background: linear-gradient(90deg, #06271bf5, #082b1d60 55%, #06271be8),
+    url('/prayer-room/prayer-banner.webp') center 55% / cover no-repeat;
+}
+.kl-room-hero h1, .kl-room-hero a, .kl-room-hero button[aria-label] { color: inherit; }
+.kl-room-hero button[aria-label] { border: 1px solid #fbf5da65; border-radius: 999px; }
+.kl-room-emblem {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid #fffdf7;
+  background: #234d38 url('/prayer-room/prayer-banner.webp') 78% center / auto 100% no-repeat;
+  box-shadow: 0 1px 5px #112f2542;
+}
+.kl-room-layout { display: flex; flex: 1; min-height: 0; min-width: 0; }
+.kl-room-thread { display: flex; flex-direction: column; min-width: 0; width: 100%; padding: .65rem .8rem .25rem; }
+.kl-room-tools {
+  display: flex;
+  gap: .25rem;
+  flex: none;
+  overflow-x: auto;
+  margin-bottom: .65rem;
+  padding: .25rem;
+  border-radius: 1rem;
+  background: #f1ede5;
+}
+.kl-room-tools :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: 0 .65rem;
+  min-height: 44px;
+  border-radius: .75rem;
+  white-space: nowrap;
+  color: #153225;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.kl-room-tools :is(a, button):hover { background: #e4e8dd; }
+.kl-room-tools .kl-room-tool-current,
+.kl-room-tools .kl-room-tool-current:hover { background: #0a4b32; color: white; }
+.kl-room-date { display: flex; align-items: center; gap: .65rem; color: #35453b; font-size: .75rem; font-weight: 700; }
+.kl-room-date::before, .kl-room-date::after { content: ''; height: 1px; background: #e1ddd5; flex: 1; }
+.kl-room-date span { background: #eee9e1; border-radius: 999px; padding: .25rem .75rem; }
+.kl-room-details { display: none; }
+html.tribes-forest .chat-conversation.kl-room-redesign,
+html.tribes-forest .kl-room-redesign .chat-composer-area { background: #fbf9f5; }
+html.tribes-forest .kl-room-redesign .chat-message-incoming { background: #f2efe8; border-color: #ebe6dc; }
+
+@media (min-width: 1024px) {
+  .kl-room-hero { min-height: 120px; padding: 1rem 1.4rem; }
+  .kl-room-hero .kl-room-emblem { width: 62px; height: 62px; }
+  .kl-room-thread { flex: 1; padding: .8rem 1rem .45rem; }
+  .kl-sidebar { background: #08291e; }
+  .kl-sidebar .kl-home { background: #08291e; }
+  .kl-sidebar .kl-body { background: #fbf9f5; border-radius: 1.15rem; margin: 0 .55rem .55rem; }
+  .kl-sidebar [data-prayer-gathering] .kl-tile { border-radius: 50%; }
+  .kl-sidebar [data-prayer-gathering='morning-glory']:not([aria-disabled]) .kl-tile {
+    color: transparent;
+    background: url('/prayer-room/prayer-banner.webp') 78% center / auto 100%;
+  }
+}
+
+@media (min-width: 1280px) {
+  .kl-room-details {
+    display: block;
+    flex: 0 0 clamp(235px, 24vw, 350px);
+    min-width: 0;
+    align-self: stretch;
+    overflow-y: auto;
+    margin: .8rem .8rem .65rem 0;
+    padding: 1rem;
+    background: #fffdfa;
+    color: #142b20;
+    border: 1px solid #ece6db;
+    border-radius: 1.1rem;
+    box-shadow: 0 4px 18px #261c0d0c;
+  }
+  .kl-room-details section { margin-top: 1rem; padding-top: .65rem; border-top: 1px solid #eee9df; }
+  .kl-room-details h3 { display: flex; align-items: center; gap: .5rem; margin-bottom: .45rem; font-weight: 800; }
+  .kl-room-detail-item { background: #f5f2eb; padding: .65rem; border-radius: .75rem; font-size: .85rem; overflow-wrap: anywhere; }
+  .kl-room-shortcuts { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1rem; }
+  .kl-room-shortcuts button {
+    display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center;
+    gap: .3rem; min-height: 55px; padding: .35rem; background: #f3f0e9; border-radius: .7rem;
+    font-size: .75rem; font-weight: 700; min-width: 62px;
+  }
+}
+
+.kl-room-daily-verse {
+  display: block;
+  margin: 1rem 0;
+  padding: 1rem;
+  border-radius: 1.1rem;
+  color: #fffdf7;
+  background: linear-gradient(90deg, #10271df5, #10271db8), url('/prayer-room/visit-bg-desktop.webp') center 68% / cover;
+}
+.kl-room-daily-verse:hover cite { text-decoration: underline; }
