@@ -118,7 +118,7 @@ export const GroupInfoSheet: React.FC<{
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
                 maxLength={80}
-                className="w-full min-h-[48px] rounded-xl border border-gray-200 px-3 text-base"
+                className="w-full min-h-[48px] rounded-xl border border-gray-200 bg-white px-3 text-base text-ink"
               />
               <label className="block text-sm font-bold text-gray-700" htmlFor="gi-desc">
                 What it’s for
@@ -128,7 +128,7 @@ export const GroupInfoSheet: React.FC<{
                 value={editDesc}
                 onChange={(e) => setEditDesc(e.target.value)}
                 maxLength={300}
-                className="w-full min-h-[48px] rounded-xl border border-gray-200 px-3 text-base"
+                className="w-full min-h-[48px] rounded-xl border border-gray-200 bg-white px-3 text-base text-ink"
               />
               {detailsChanged ? (
                 <button
