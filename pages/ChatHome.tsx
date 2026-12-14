@@ -1,7 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
-import { RoomDailyVerse } from '../components/chat/RoomDailyVerse';
 
 const CommunityChatPage = lazy(() =>
   import('./CommunityChat').then((m) => ({ default: m.CommunityChatPage }))
@@ -9,6 +8,8 @@ const CommunityChatPage = lazy(() =>
 const CommunityChatRoomPage = lazy(() =>
   import('./CommunityChatRoom').then((m) => ({ default: m.CommunityChatRoomPage }))
 );
+
+const KaLinkLobby = lazy(() => import('../components/chat/KaLinkLobby').then((m) => ({ default: m.KaLinkLobby })));
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
 
@@ -65,15 +66,9 @@ export const ChatHome: React.FC = () => {
             <CommunityChatRoomPage key={channelId} />
           </Suspense>
         ) : (
-          <main className="kl-empty-pane min-h-0 flex-1 overflow-y-auto" aria-label="Ka Link lobby">
-            <header className="kl-room-hero flex items-center">
-              <h1 className="font-display text-3xl font-bold">Welcome to PLCC Ka Link</h1>
-            </header>
-            <div className="mx-auto max-w-3xl px-6 py-5">
-              <p className="text-sm text-[#52645a]">Choose a prayer gathering, ministry channel or person from the sidebar.</p>
-              <RoomDailyVerse />
-            </div>
-          </main>
+          <Suspense fallback={<Pending label="Opening the Lobby…" />}>
+            <KaLinkLobby />
+          </Suspense>
         )}
       </section>
     </div>

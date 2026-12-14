@@ -1049,3 +1049,22 @@ html.tribes-forest .kl-room-redesign .chat-message-incoming { background: #f2efe
   background: linear-gradient(90deg, #10271df5, #10271db8), url('/prayer-room/visit-bg-desktop.webp') center 68% / cover;
 }
 .kl-room-daily-verse:hover cite { text-decoration: underline; }
+
+/* Ka Link Lobby (Dec 14): soft live pulse */
+.kl-lobby-dot { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 9999px; background: #3fbf74; }
+.kl-lobby-dot.is-white { background: #fff; }
+.kl-lobby-dot::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; background: inherit; animation: ka-online-pulse 2.2s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .kl-lobby-dot::after { animation: none; } }
+
+/* Lobby: Verse of the Day on the Bible-and-coffee photo (hidden until a verse loads) */
+.kl-lobby-verse:empty { display: none; }
+.kl-lobby-verse {
+  position: relative; overflow: hidden; border-radius: 24px; box-shadow: 0 18px 36px -26px rgba(0,0,0,.7);
+  background: linear-gradient(180deg, rgba(6,24,15,.35) 0%, rgba(6,24,15,.82) 62%, rgba(6,24,15,.92) 100%), url('/lobby-verse-bible.webp') center 30% / cover no-repeat, #0b3322;
+}
+.kl-lobby-verse .kl-room-daily-verse {
+  display: block; margin: 0; padding: 5.5rem 1.25rem 1.25rem; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #fff; text-decoration: none;
+}
+.kl-lobby-verse .kl-room-daily-verse > span { color: #f1d58a; letter-spacing: .04em; }
+.kl-lobby-verse .kl-room-daily-verse blockquote { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+.kl-lobby-verse .kl-room-daily-verse cite { color: rgba(255,255,255,.8); }
