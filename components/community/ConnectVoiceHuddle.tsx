@@ -499,9 +499,9 @@ function ScreenShareStage({ participant, sharer, onMore }: { participant: Partic
 }
 
 /** Member seats per Ka Link room (keep in step with VOICE_ROOM_MEMBER_SEATS on the server). */
-const ROOM_MEMBER_SEATS = 50;
+const ROOM_MEMBER_SEATS = 10_000;
 /** Moderators get the "open the overflow" warning from this many people. */
-const ROOM_FULL_WARN_AT = 40;
+const ROOM_FULL_WARN_AT = 9_500;
 
 export const ConnectVoiceHuddle: React.FC<Props> = ({
   channelId,
@@ -3691,7 +3691,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                     aria-label={canModerate && !prayerWatch ? `${peopleCount} of ${ROOM_MEMBER_SEATS} seats taken` : `${peopleCount} in the room`}
                   >
                     <Users aria-hidden /> {peopleCount}
-                    {canModerate && !prayerWatch ? <span className="pr-count-cap">/{ROOM_MEMBER_SEATS}</span> : null}
+                    {canModerate && !prayerWatch ? <span className="pr-count-cap">/{ROOM_MEMBER_SEATS.toLocaleString()}</span> : null}
                   </span>
                 ) : null}
               </div>
@@ -3699,9 +3699,9 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                 <section className={`pr-fill-bar ${peopleCount >= ROOM_MEMBER_SEATS ? 'is-full' : ''}`} role="status" aria-live="polite" data-testid="room-filling">
                   <p>
                     {peopleCount >= ROOM_MEMBER_SEATS ? (
-                      <><strong>The room is full ({peopleCount} of {ROOM_MEMBER_SEATS}).</strong> New members are waiting for the overflow. Open it now.</>
+                      <><strong>The room is full ({peopleCount.toLocaleString()} of {ROOM_MEMBER_SEATS.toLocaleString()}).</strong> New members are waiting for the overflow. Open it now.</>
                     ) : (
-                      <><strong>The room is almost full ({peopleCount} of {ROOM_MEMBER_SEATS}).</strong> Open the overflow now so nobody waits.</>
+                      <><strong>The room is almost full ({peopleCount.toLocaleString()} of {ROOM_MEMBER_SEATS.toLocaleString()}).</strong> Open the overflow now so nobody waits.</>
                     )}
                   </p>
                   <a href={OVERFLOW_DASHBOARD_URL} target="_blank" rel="noopener noreferrer" className="pr-fill-btn">

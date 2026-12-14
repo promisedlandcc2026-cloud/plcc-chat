@@ -32,8 +32,9 @@ import { isCallActive } from '../../lib/staleBuild';
  */
 
 /** Seats in a Ka Link prayer room before members move to its Overflow room. */
-export const LOBBY_ROOM_SEATS = 50;
-const FILLING_AT = 40;
+export const LOBBY_ROOM_SEATS = 10_000;
+const FILLING_AT = 9_500;
+const SEATS_TEXT = LOBBY_ROOM_SEATS.toLocaleString();
 const OVERFLOW_REFRESH_MS = 45_000;
 const TRIBES = CONNECT_URL.replace(/\/+$/, '');
 
@@ -264,9 +265,9 @@ export const KaLinkLobby: React.FC = () => {
                 </h2>
                 <span
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#3d4a42]"
-                  title={`When a room reaches ${LOBBY_ROOM_SEATS}, members are moved to its Overflow room automatically.`}
+                  title={`When a room reaches ${SEATS_TEXT}, members are moved to its Overflow room automatically.`}
                 >
-                  Auto Overflow ({LOBBY_ROOM_SEATS} per room) <Info size={16} className="text-[#7a867e]" aria-hidden />
+                  Auto Overflow ({SEATS_TEXT} per room) <Info size={16} className="text-[#7a867e]" aria-hidden />
                 </span>
               </div>
 
@@ -374,9 +375,9 @@ export const KaLinkLobby: React.FC = () => {
               </h2>
               <dl className="mt-3 grid grid-cols-3 divide-x divide-[#eadfc4] rounded-xl bg-white text-center">
                 {[
-                  [prayingNow, 'Praying now'],
+                  [prayingNow.toLocaleString(), 'Praying now'],
                   [liveRooms.length + openOverflows, 'Active rooms'],
-                  [LOBBY_ROOM_SEATS, 'Seats per room'],
+                  [SEATS_TEXT, 'Seats per room'],
                 ].map(([n, label]) => (
                   <div key={String(label)} className="px-1 py-3">
                     <dt className="sr-only">{label}</dt>
@@ -426,7 +427,7 @@ const SeatBar: React.FC<{ count: number | null; tone: 'green' | 'gold' | 'red' |
     <div className="hidden w-36 shrink-0 lg:block 2xl:w-44">
       <p className="flex items-center gap-1.5 text-[15px] font-extrabold text-[#14261c]">
         <Users size={16} className={count == null ? 'text-[#a7afa9]' : 'text-[#14492f]'} />
-        {count == null ? '—' : count} <span className="font-semibold text-[#5f6f64]">/ {LOBBY_ROOM_SEATS}</span>
+        {count == null ? '—' : count.toLocaleString()} <span className="font-semibold text-[#5f6f64]">/ {SEATS_TEXT}</span>
       </p>
       <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-[#e6ebe3]">
         <span className={`block h-full rounded-full ${fill}`} style={{ width: count == null ? '0%' : `${Math.max(4, pct)}%` }} />
@@ -451,7 +452,7 @@ const MainRoomRow: React.FC<{ r: RoomView }> = ({ r }) => {
           {filling ? <span className="rounded-md bg-[#f1d58a] px-2 py-0.5 text-[11px] font-black text-[#5a4210]">FILLING UP</span> : null}
         </p>
         <p className="truncate text-sm text-[#5f6f64]">
-          Live Prayer &amp; Fellowship <span className="lg:hidden">· {r.count} / {LOBBY_ROOM_SEATS}</span>
+          Live Prayer &amp; Fellowship <span className="lg:hidden">· {r.count.toLocaleString()} / {SEATS_TEXT}</span>
         </p>
       </div>
       <SeatBar count={r.count} tone={full ? 'red' : filling ? 'gold' : 'green'} />
@@ -476,7 +477,7 @@ const OverflowRow: React.FC<{ r: RoomView; overflow?: SanctumOverflow; memberNam
           <span className="truncate text-[17px] font-extrabold text-[#14261c]">{r.name} – Overflow</span>
           <span className="rounded-md bg-[#6d4bd1] px-2 py-0.5 text-[11px] font-black tracking-wide text-white">OVERFLOW</span>
         </p>
-        <p className="truncate text-sm text-[#5f6f64]">{open ? 'Prayer continues here' : `On standby (opens at ${LOBBY_ROOM_SEATS})`}</p>
+        <p className="truncate text-sm text-[#5f6f64]">{open ? 'Prayer continues here' : `On standby (opens at ${SEATS_TEXT})`}</p>
       </div>
       <div className="hidden w-36 shrink-0 lg:block 2xl:w-44">
         {open ? (
