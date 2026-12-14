@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ConductSheet } from '../components/conduct/ConductSheet';
 import { isConductTargetId, type ConductTarget } from '../lib/memberConduct';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Archive, ArrowLeft, Ban, Bell, BellOff, ClipboardList, CornerUpLeft, Flag, Info, Loader2, Megaphone, MoreHorizontal, Pencil, Phone, Pin, Radio, Search, Send, Video, X } from 'lucide-react';
+import { Archive, ArrowLeft, Ban, Bell, BellOff, BookOpen, CalendarDays, ClipboardList, FolderOpen, CornerUpLeft, Flag, Info, Loader2, Megaphone, MessageCircle, MoreHorizontal, Pencil, Phone, Pin, Radio, Search, Send, Users, Video, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   CommunityChatError,
@@ -77,6 +77,7 @@ import {
   toggleReaction,
 } from '../lib/chatMessageUtils';
 import { POLL_MESSAGE_PREFIX, REQUEST_PREFIX, type ChatRequest, type ChatRequestAction, isCardMessageText, type ChatCard, type ChatEventCard, type ChatServeCard, type ChatMentionPerson, type ChatPinned, type ChatPoll, type ChatSearchHit } from '../lib/communityChatTypes';
+import { RoomDailyVerse } from '../components/chat/RoomDailyVerse';
 import { GroupInfoSheet } from '../components/chat/GroupInfoSheet';
 import { CHAT_LEADER_ROLES } from '../lib/chatRoles';
 import { FALLBACK_POLL_MS, markReadDue, reloadDelayMs } from '../lib/chatPace';
@@ -163,6 +164,7 @@ export const CommunityChatRoomPage: React.FC = () => {
   const [roomDescription, setRoomDescription] = useState<string | null>(null);
   const [pins, setPins] = useState<ChatPinned[]>([]);
   const [pinIndex, setPinIndex] = useState(0);
+  const [library, setLibrary] = useState<'files' | 'events' | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQ, setSearchQ] = useState('');
@@ -952,6 +954,22 @@ export const CommunityChatRoomPage: React.FC = () => {
     }
   }, [returningToCall, huddleOpen, kaLinkMinimized, activeKaLink, openKaLink, location, navigate]);
 
+  const files = messages.flatMap((m) => m.isDeleted ? [] :
+    (m.attachments || []).map((attachment) => ({ messageId: m.id, attachment }))).reverse();
+  const media = files.filter(({ attachment }) => attachment.kind === 'image' && attachment.url).slice(0, 4);
+  const seenEvents = new Set<string>();
+  const events = messages.flatMap((message) => {
+    const card = cards[message.id];
+    if (message.isDeleted || card?.kind !== 'event') return [];
+    const event = card.event;
+    if (!event?.startsAt || !(Date.parse(event.startsAt) >= Date.now()) || seenEvents.has(event.id)) return [];
+    seenEvents.add(event.id);
+    return [{ messageId: message.id, title: event.title, startsAt: event.startsAt }];
+  }).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const libraryItems = library === 'files'
+    ? files.map(({ messageId, attachment }) => ({ messageId, key: `${messageId}-${attachment.id}`, label: attachment.name }))
+    : events.map(({ messageId, title }) => ({ messageId, key: messageId, label: title }));
+
   if (!validChannel) {
     return (
       <main className="ka-link-chat-surface flex-1 bg-white px-5 pt-10 pb-28">
@@ -968,8 +986,8 @@ export const CommunityChatRoomPage: React.FC = () => {
   }
 
   return (
-    <main className="ka-link-chat-surface chat-conversation min-w-0 flex-1 bg-white px-4 lg:px-8 pt-4 lg:pt-5 pb-2 flex flex-col min-h-[70vh] lg:h-full lg:min-h-0 lg:overflow-hidden">
-      <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-x-2 border-b border-[#ded8cb] pb-3">
+    <main className={`ka-link-chat-surface chat-conversation min-w-0 flex-1 bg-white flex flex-col min-h-[70vh] lg:h-full lg:min-h-0 lg:overflow-hidden ${isDm ? 'px-4 lg:px-8 pt-4 lg:pt-5 pb-2' : 'kl-room-redesign'}`}>
+      <div className={`flex min-w-0 flex-wrap items-center justify-between gap-x-2 ${isDm ? 'mb-4 border-b border-[#ded8cb] pb-3' : 'kl-room-hero'}`}>
         <Link
           to={isDm ? '/community/chat?tab=messages' : '/community/chat'}
           className="inline-flex shrink-0 items-center gap-1 text-burgundy text-sm font-bold min-h-[44px] lg:hidden"
@@ -977,6 +995,7 @@ export const CommunityChatRoomPage: React.FC = () => {
           <ArrowLeft size={18} aria-hidden />
           Channels
         </Link>
+        {!isDm && <span className="kl-room-emblem" aria-hidden />}
         <div className="min-w-0 flex-1">
           {isDm && partnerId ? (
             <button
@@ -989,8 +1008,9 @@ export const CommunityChatRoomPage: React.FC = () => {
               <h1 className="min-w-0 truncate text-base font-bold text-[#123527] lg:text-lg" title={roomTitle}>{roomTitle}</h1>
             </button>
           ) : (
-            <h1 className="min-w-0 truncate text-base font-bold text-[#123527] lg:text-lg" title={roomTitle}>{announceOnly && <Megaphone size={16} className="mr-1 inline text-gold-ink" aria-label="Announcements"/>}{!isDm && <span aria-hidden="true" className="mr-2 text-gold-ink">#</span>}{roomTitle}{huddleLive && !isDm && <span className="ml-2 inline-block h-2 w-2 rounded-full bg-emerald-500" role="status" aria-label="Live Ka Link"/>}</h1>
+            <h1 className="min-w-0 truncate font-display text-xl font-bold sm:text-3xl" title={roomTitle}>{announceOnly && <Megaphone size={16} className="mr-1 inline text-gold-ink" aria-label="Announcements"/>}{roomTitle}{huddleLive && !isDm && <span className="ml-2 inline-block h-2 w-2 rounded-full bg-emerald-500" role="status" aria-label="Live Ka Link"/>}</h1>
           )}
+          {!isDm && roomVisibility && <p className="text-xs text-white/85">{roomVisibility === 'private' ? 'Private room' : roomVisibility === 'ministry' ? 'Ministry room' : 'Ka Link room'}</p>}
           {/* Dec 9: "Ann is typing…" right under the name (WhatsApp style); otherwise "Online now" in a DM. */}
           {live.typingText ? (
             <p className="ka-typing-line flex items-center gap-1 truncate text-xs font-semibold" aria-hidden>
@@ -1127,16 +1147,17 @@ export const CommunityChatRoomPage: React.FC = () => {
         </div>
       </div>
 
-      {isPrayerWatchRoom ? (
-        <a
-          href={PRAYER_WATCH_URL}
-          className="mb-3 flex items-center justify-center gap-2 min-h-[44px] rounded-2xl bg-gold/20 border border-gold text-sm font-bold text-[#1A1A1A]"
-        >
-          Open the Intercessors Prayer Watch
-        </a>
-      ) : null}
-
-
+      <div className={isDm ? 'contents' : 'kl-room-layout'}>
+      <div className={isDm ? 'contents' : 'kl-room-thread'}>
+      {!isDm && (
+        <nav className="kl-room-tools" aria-label="Room tools">
+          <button type="button" className="kl-room-tool-current" onClick={() => bottomRef.current?.scrollIntoView({ block: 'end' })}><MessageCircle size={17} aria-hidden /> Chat</button>
+          {isPrayerWatchRoom && <a href={PRAYER_WATCH_URL}><ClipboardList size={17} aria-hidden /> Prayer Requests</a>}
+          <Link to="/bible"><BookOpen size={17} aria-hidden /> Verses</Link>
+          <button type="button" onClick={() => setLibrary('files')}><FolderOpen size={17} aria-hidden /> Files</button>
+          <button type="button" onClick={() => setLibrary('events')}><CalendarDays size={17} aria-hidden /> Events</button>
+        </nav>
+      )}
 
       {isDm && youBlocked ? (
         <div className="mb-3 flex items-center gap-3 rounded-2xl bg-gray-50 border border-gray-200 pl-4 pr-1 py-1">
@@ -1318,9 +1339,14 @@ export const CommunityChatRoomPage: React.FC = () => {
             No messages yet. Say hello to get started.
           </p>
         ) : (
-          messages.map((msg) => (
+          messages.map((msg, index) => (
+            <React.Fragment key={msg.id}>
+            {!isDm && Number.isFinite(Date.parse(msg.createdAt)) &&
+              new Date(msg.createdAt).toDateString() !== new Date(messages[index - 1]?.createdAt ?? '').toDateString() && (
+                <div className="kl-room-date"><span>{new Date(msg.createdAt).toDateString() === new Date().toDateString()
+                  ? 'Today' : new Date(msg.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span></div>
+              )}
             <ChatMessageBubble
-              key={msg.id}
               message={msg}
               selfId={selfId}
               isDm={isDm}
@@ -1339,9 +1365,11 @@ export const CommunityChatRoomPage: React.FC = () => {
               request={requests[msg.id] || null}
               onRequestAction={onRequestAction}
             />
+            </React.Fragment>
           ))
         )}
         <TypingBubble typers={live.typers} label={live.typingText} isDm={isDm} />
+        {!isDm && !loading && !error && <RoomDailyVerse />}
         <div ref={bottomRef} />
       </div></div>
 
@@ -1525,6 +1553,69 @@ export const CommunityChatRoomPage: React.FC = () => {
         </div>
       </form>
       </div>
+      )}
+
+      </div>
+      {!isDm && (
+        <aside className="kl-room-details" aria-label="Room details">
+          <div className="flex items-center gap-3">
+            <span className="kl-room-emblem" aria-hidden />
+            <h2 className="min-w-0 break-words text-lg font-extrabold">{roomTitle}</h2>
+          </div>
+          {roomDescription && <p className="mt-3 text-sm leading-relaxed">{roomDescription}</p>}
+          <div className="kl-room-shortcuts">
+            <button type="button" onClick={() => setInfoOpen(true)}><Users size={19} aria-hidden /> {canManage ? 'Manage group' : 'Group info'}</button>
+            <button type="button" onClick={() => void toggleMute()} disabled={muteBusy} aria-pressed={muted}>
+              {muted ? <BellOff size={19} aria-hidden /> : <Bell size={19} aria-hidden />}{muted ? 'Unmute' : 'Mute'}
+            </button>
+            {huddleLive && !huddleOpen && <button type="button" onClick={() => openHuddle('join')}><Radio size={19} aria-hidden /> Join live</button>}
+          </div>
+          <section>
+            <h3><Pin size={17} aria-hidden /> Pinned</h3>
+            {currentPin ? <p className="kl-room-detail-item line-clamp-3">{currentPin.content || 'Attachment'}</p> : <p className="text-sm text-gray-600">No pinned messages</p>}
+          </section>
+          <section>
+            <h3><CalendarDays size={17} aria-hidden /> Upcoming</h3>
+            {events[0] ? (
+              <button type="button" className="kl-room-detail-item w-full text-left" onClick={() => setLibrary('events')}>
+                <strong className="block">{events[0].title}</strong>
+                <span>{new Date(events[0].startsAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+              </button>
+            ) : <p className="text-sm text-gray-600">No upcoming events shared</p>}
+          </section>
+          <section>
+            <h3><FolderOpen size={17} aria-hidden /> Shared media <button type="button" className="ml-auto min-h-11 text-xs underline" onClick={() => setLibrary('files')}>View files</button></h3>
+            {media.length > 0 && <div className="grid grid-cols-4 gap-2">
+              {media.map(({ messageId, attachment }) => (
+                <button key={`${messageId}-${attachment.id}`} type="button" className="overflow-hidden rounded-lg" onClick={() => jumpTo(messageId)} aria-label={`Show ${attachment.name} in chat`}>
+                  <img className="aspect-square w-full object-cover" src={attachment.url!} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>}
+          </section>
+        </aside>
+      )}
+      </div>
+
+      {library && (
+        <Portal>
+          <div className="fixed inset-0 z-[500] grid place-items-center bg-black/50 p-4" onClick={() => setLibrary(null)}>
+            <section role="dialog" aria-modal="true" aria-labelledby="room-library-title" className="kl-light w-full max-w-lg rounded-3xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => { if (e.key === 'Escape') setLibrary(null); }}>
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="room-library-title" className="text-lg font-bold">{library === 'files' ? 'Recent shared files' : 'Upcoming shared events'}</h2>
+                <button type="button" autoFocus className="grid h-11 w-11 place-items-center" aria-label="Close" onClick={() => setLibrary(null)}><X size={20} /></button>
+              </div>
+              <ul className="max-h-[65dvh] overflow-y-auto divide-y divide-gray-200">
+                {libraryItems.map(({ messageId, key, label }) => (
+                  <li key={key}><button type="button" className="min-h-11 w-full break-words py-2 text-left text-sm"
+                    onClick={() => { setLibrary(null); jumpTo(messageId); }}>{label}</button></li>
+                ))}
+              </ul>
+              {libraryItems.length === 0 && <p className="py-4 text-sm">{library === 'files' ? 'No files in recent messages.' : 'No upcoming events in recent messages.'}</p>}
+            </section>
+          </div>
+        </Portal>
       )}
 
       {infoOpen ? (
