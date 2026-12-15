@@ -16,6 +16,10 @@ describe('lobby bridge', () => {
   it('sends only the fields each route needs', () => {
     assert.deepEqual(Object.keys(lobbyUpstreamBody('ka-link-lobby-join', { channelId: ID, invite: 'x', name: 'Mary', phone: '+256', role: 'ADMIN' })).sort(), ['channelId', 'guestCode', 'invite', 'name', 'phone']);
     assert.deepEqual(lobbyUpstreamBody('ka-link-lobby-decide', { channelId: ID, requestId: ID, decision: 'hack' }).decision, 'deny');
+    assert.deepEqual(lobbyUpstreamBody('ka-link-department-invite', { action: 'create', channelId: ID, scope: 'room', departmentId: ID }),
+      { action: 'create', scope: 'call', channelId: ID });
+    assert.deepEqual(lobbyUpstreamBody('ka-link-department-invite', { invite: 'signed.link' }), { action: 'redeem', invite: 'signed.link' });
+    assert.deepEqual(lobbyDownstreamBody('ka-link-department-invite', { ok: true, invite: 'signed.link' }), { ok: true, invite: 'signed.link' });
     assert.equal(lobbyUpstreamBody('nope', {}), null);
   });
   it('gives visitors a room pass only once admitted, and moderators only the waiting list', () => {

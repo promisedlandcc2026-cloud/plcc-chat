@@ -19,7 +19,9 @@ export function lobbyUpstreamBody(resource, body) {
   const b = body && typeof body === 'object' ? body : {};
   switch (resource) {
     case 'ka-link-department-invite':
-      return { action: 'redeem', invite: str(b.invite, 1200) };
+      return b.action === 'create'
+        ? { action: 'create', scope: 'call', channelId: str(b.channelId, 40) }
+        : { action: 'redeem', invite: str(b.invite, 1200) };
     case 'ka-link-lobby-join':
       return { channelId: str(b.channelId, 40), invite: str(b.invite, 80), guestCode: str(b.guestCode, 64), name: str(b.name, 80), phone: str(b.phone, 30) };
     case 'ka-link-guest-rooms':
@@ -47,7 +49,9 @@ export function lobbyDownstreamBody(resource, body) {
   if (typeof body.code === 'string') out.code = body.code.slice(0, 40);
   switch (resource) {
     case 'ka-link-department-invite':
-      if (body.scope === 'room' && UUID_RE.test(String(body.channelId || ''))) {
+      if (body.ok === true && typeof body.invite === 'string' && body.invite.length <= 1200) {
+        out.invite = body.invite;
+      } else if (body.scope === 'room' && UUID_RE.test(String(body.channelId || ''))) {
         out.scope = 'room';
         out.channelId = body.channelId;
       } else if (body.scope === 'call' && typeof body.url === 'string' && /^wss?:\/\//.test(body.url)) {

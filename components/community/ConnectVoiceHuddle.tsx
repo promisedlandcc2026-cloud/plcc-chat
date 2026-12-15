@@ -2,7 +2,7 @@ import { usesPrayerInvite } from '../../lib/prayerGatherings';
 import { EmojiCatalogDialog } from '../chat/EmojiCatalogDialog';
 import { BackToAwcOne } from '../ui/BackToAwcOne';
 import { HuddlePersonAvatar } from '../huddle/HuddlePersonAvatar';
-import { fetchRoomInfo, CallChatSetupPending, fetchHuddleAvatars, huddleChatRequest } from '../../lib/communityChatClient';
+import { createDepartmentCallInvite, fetchRoomInfo, CallChatSetupPending, fetchHuddleAvatars, huddleChatRequest } from '../../lib/communityChatClient';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LazyChunkErrorBoundary } from '../routing/LazyChunkErrorBoundary.jsx';
 import { setCallActive } from '../../lib/staleBuild';
@@ -725,15 +725,33 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
   const ingestReactionRef = useRef<(rxn: HuddleReactionEvent) => void>(() => {});
   const reactionTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
+  const [departmentInviteChannel, setDepartmentInviteChannel] = useState<string | null>(null);
+  useEffect(() => {
+    if (conn !== 'connected') return;
+    let active = true;
+    void fetchRoomInfo(channelId).then((info) => {
+      if (active) setDepartmentInviteChannel(info?.canInviteDepartment ? channelId : null);
+    });
+    return () => { active = false; };
+  }, [channelId, conn]);
+  const canInviteDepartment = conn === 'connected' && departmentInviteChannel === channelId;
   const useRoomInvitation = usesPrayerInvite(channelName) || usesPrayerInvite(title);
-  const canShareHuddle = !prayerWatch && (!useRoomInvitation || (canModerate && conn === 'connected'));
+  const canShareHuddle = canInviteDepartment || (!prayerWatch && (!useRoomInvitation || (canModerate && conn === 'connected')));
 
   /** Share a one-tap join link for this huddle (native share sheet, else copy). */
   const shareHuddle = useCallback(async () => {
     const name = title || channelName || 'Live Ka Link';
     let url: string;
     let text: string;
-    if (useRoomInvitation) {
+    if (canInviteDepartment) {
+      try {
+        url = await createDepartmentCallInvite(channelId);
+      } catch (error) {
+        setShareDone(error instanceof Error ? error.message : 'Could not create the department invitation.');
+        return;
+      }
+      text = 'Join ' + name + ' on PLCC Ka Link. This invitation is for members of the department.';
+    } else if (useRoomInvitation) {
       // Prayer rooms (Dec 3): a regular member invite that opens Ka Link straight into
       // the call. Guests from outside PLCC still come in through the Lobby link.
       if (!canModerate || conn !== 'connected') return;
@@ -763,7 +781,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
     } catch {
       window.prompt('Copy this link to share the Ka Link:', url);
     }
-  }, [canModerate, channelId, channelName, conn, title, useRoomInvitation]);
+  }, [canInviteDepartment, canModerate, channelId, channelName, conn, title, useRoomInvitation]);
 
   const roomRef = useRef<Room | null>(null);
   const audioElsRef = useRef<Map<string, HTMLAudioElement>>(new Map());
@@ -4166,7 +4184,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                               </button>
                               {canShareHuddle ? (
                                 <button type="button" className="pr-more-item" onClick={() => void shareHuddle()}>
-                                  <Share2 size={20} aria-hidden /> <span>{shareDone || (useRoomInvitation ? 'Invite link' : 'Share link')}</span>
+                                  <Share2 size={20} aria-hidden /> <span>{shareDone || (canInviteDepartment ? 'Invite department members' : useRoomInvitation ? 'Invite link' : 'Share link')}</span>
                                 </button>
                               ) : null}
                             </div>
@@ -4792,7 +4810,7 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
             tabs={prayerWatch ? ['chat'] : ['hands', 'chat']}
             action={
               canShareHuddle
-                ? { label: useRoomInvitation ? 'Invite' : 'Share', Icon: Share2, onClick: () => void shareHuddle(), doneLabel: shareDone }
+                ? { label: canInviteDepartment ? 'Invite department members' : useRoomInvitation ? 'Invite' : 'Share', Icon: Share2, onClick: () => void shareHuddle(), doneLabel: shareDone }
                 : undefined
             }
           />
