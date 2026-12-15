@@ -283,10 +283,12 @@ export async function searchChatMessages(q: string, channelId?: string): Promise
   return Array.isArray(d.results) ? d.results : [];
 }
 
-/** Group admins: rename, describe, or switch "only leaders can post". */
+export type MinistryRoomAccess = 'locked' | 'department' | 'signed_in';
+
+/** Group settings and Super Admin ministry access. */
 export async function updateGroupSettings(
   channelId: string,
-  patch: { name?: string; description?: string; announceOnly?: boolean }
+  patch: { name?: string; description?: string; announceOnly?: boolean; ministryAccess?: MinistryRoomAccess | null }
 ): Promise<CommunityChatChannel | null> {
   const d = await postJson<{ channel: CommunityChatChannel | null }>(
     'room-settings',
@@ -562,6 +564,7 @@ export type ChatRoomInfo = {
   canPost: boolean;
   canPin: boolean;
   canManage: boolean;
+  ministryAccess?: MinistryRoomAccess | null;
   canDeleteOthers: boolean;
   pinned: ChatPinned[];
 };
@@ -588,6 +591,8 @@ export async function fetchRoomInfo(channelId: string): Promise<ChatRoomInfo | n
       canPost: b.canPost !== false,
       canPin: b.canPin === true,
       canManage: b.canManage === true,
+      ministryAccess: b.ministryAccess === null || b.ministryAccess === 'locked' ||
+        b.ministryAccess === 'department' || b.ministryAccess === 'signed_in' ? b.ministryAccess : undefined,
       canDeleteOthers: b.canDeleteOthers === true,
       pinned: Array.isArray(b.pinned) ? b.pinned : [],
     };
