@@ -23,7 +23,7 @@ export const GroupInfoSheet: React.FC<{
   visibility: string | null;
   announceOnly: boolean;
   canManage: boolean;
-  ministryAccess?: MinistryRoomAccess | null;
+  ministryAccess?: MinistryRoomAccess | null | 'setup_required';
   selfId: string;
   onClose: () => void;
   onChanged: (patch: { name?: string; description?: string | null; announceOnly?: boolean; ministryAccess?: MinistryRoomAccess | null }) => void;
@@ -117,7 +117,15 @@ export const GroupInfoSheet: React.FC<{
           </p>
         ) : null}
 
-        {ministryAccess !== undefined && (
+        {ministryAccess === 'setup_required' && (
+          <section className="mb-3 rounded-2xl border border-gray-200 bg-white p-4">
+            <h3 className="font-bold text-[#1A1A1A]">Room access</h3>
+            <p className="mt-1 text-sm text-gray-700" role="status">
+              Room access needs the Ka Link ministry room access database migration.
+            </p>
+          </section>
+        )}
+        {ministryAccess !== undefined && ministryAccess !== 'setup_required' && (
           <section className="mb-3 space-y-3 rounded-2xl border border-gray-200 bg-white p-4">
             <label htmlFor="gi-room-access" className="block font-bold text-[#1A1A1A]">Room access</label>
             <select id="gi-room-access" value={selectedAccess} disabled={busy !== null}

@@ -564,7 +564,7 @@ export type ChatRoomInfo = {
   canPost: boolean;
   canPin: boolean;
   canManage: boolean;
-  ministryAccess?: MinistryRoomAccess | null;
+  ministryAccess?: MinistryRoomAccess | null | 'setup_required';
   canDeleteOthers: boolean;
   pinned: ChatPinned[];
 };
@@ -592,7 +592,8 @@ export async function fetchRoomInfo(channelId: string): Promise<ChatRoomInfo | n
       canPin: b.canPin === true,
       canManage: b.canManage === true,
       ministryAccess: b.ministryAccess === null || b.ministryAccess === 'locked' ||
-        b.ministryAccess === 'department' || b.ministryAccess === 'signed_in' ? b.ministryAccess : undefined,
+        b.ministryAccess === 'department' || b.ministryAccess === 'signed_in' ||
+        b.ministryAccess === 'setup_required' ? b.ministryAccess : undefined,
       canDeleteOthers: b.canDeleteOthers === true,
       pinned: Array.isArray(b.pinned) ? b.pinned : [],
     };

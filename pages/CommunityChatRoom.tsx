@@ -160,7 +160,7 @@ export const CommunityChatRoomPage: React.FC = () => {
   const [conductTarget, setConductTarget] = useState<ConductTarget | null>(null);
   const [canDeleteOthers, setCanDeleteOthers] = useState(false);
   const [canManage, setCanManage] = useState(false);
-  const [ministryAccess, setMinistryAccess] = useState<MinistryRoomAccess | null>();
+  const [ministryAccess, setMinistryAccess] = useState<MinistryRoomAccess | null | 'setup_required'>();
   const [roomVisibility, setRoomVisibility] = useState<string | null>(null);
   const [roomDescription, setRoomDescription] = useState<string | null>(null);
   const [pins, setPins] = useState<ChatPinned[]>([]);
