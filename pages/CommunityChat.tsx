@@ -724,6 +724,7 @@ export const CommunityChatPage: React.FC<{ showDailyVerse?: boolean }> = ({ show
 
       {newGroupOpen ? (
         <NewGroupSheet
+          canOpenToMembers={String(me?.role || '').trim().toUpperCase() === 'SUPER_ADMIN'}
           onClose={() => setNewGroupOpen(false)}
           onCreated={(channel) => {
             setNewGroupOpen(false);

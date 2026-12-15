@@ -118,6 +118,17 @@ describe('bridge', () => {
     assert.equal(calls.length, before);
   });
 
+  it('forwards explicit access on new groups with announcements in the create request', async () => {
+    reply.body = {id:CH, name:'Welcome New Members', visibility:'private'};
+    const res = await run('group-create', {
+      name:'Welcome New Members', kind:'private', ministryAccess:'signed_in', announceOnly:true,
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(JSON.parse(calls[0].init.body).ministryAccess, 'signed_in');
+    assert.equal(JSON.parse(calls[0].init.body).announceOnly, true);
+  });
+
   it('database-down route works without a session and forwards only the pass', async () => {
     reply.body = { ok: true, fallback: true, token: 'lk', url: 'wss://awc.livekit.cloud', roomName: 'r', channelId: CH };
     const res = await run('huddle-token-fallback', { channelId: CH, fallbackPass: PASS }, undefined);

@@ -312,7 +312,7 @@ export function sanitizePeople(raw) {
 export function parseGroupCreateCommand(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, reason: 'invalid_body' };
   const b = /** @type {Record<string, unknown>} */ (raw);
-  const allowed = ['name', 'description', 'kind', 'ministryId', 'memberIds', 'announceOnly'];
+  const allowed = ['name', 'description', 'kind', 'ministryId', 'memberIds', 'announceOnly', 'ministryAccess'];
   if (Object.keys(b).some((k) => !allowed.includes(k))) return { ok: false, reason: 'unexpected_field' };
   const name = (asNullableString(b.name) || '').trim().slice(0, 80);
   if (name.length < 2) return { ok: false, reason: 'name_required' };
@@ -326,7 +326,11 @@ export function parseGroupCreateCommand(raw) {
   const memberIds = Array.isArray(b.memberIds) ? [...new Set(b.memberIds.map((x) => String(x || '')))] : [];
   if (memberIds.length > 300 || memberIds.some((id) => !UUID_RE.test(id))) return { ok: false, reason: 'invalid_members' };
   const description = (asNullableString(b.description) || '').trim().slice(0, 300) || null;
-  return { ok: true, name, description, kind, ministryId, memberIds, announceOnly: b.announceOnly === true };
+  if (Object.hasOwn(b, 'ministryAccess') && (b.ministryAccess !== 'signed_in' || kind !== 'private')) {
+    return { ok: false, reason: 'invalid_access' };
+  }
+  return { ok: true, name, description, kind, ministryId, memberIds, announceOnly: b.announceOnly === true,
+    ...(b.ministryAccess === 'signed_in' ? { ministryAccess: b.ministryAccess } : {}) };
 }
 
 /**

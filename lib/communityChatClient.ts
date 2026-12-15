@@ -303,6 +303,7 @@ export async function createGroup(input: {
   name: string;
   description?: string;
   kind: ChatGroupKind;
+  ministryAccess?: 'signed_in';
   ministryId?: string | null;
   memberIds: string[];
   announceOnly: boolean;
@@ -313,6 +314,7 @@ export async function createGroup(input: {
       name: input.name,
       ...(input.description ? { description: input.description } : {}),
       kind: input.kind,
+      ...(input.ministryAccess ? { ministryAccess: input.ministryAccess } : {}),
       ...(input.kind === 'ministry' && input.ministryId ? { ministryId: input.ministryId } : {}),
       memberIds: input.memberIds,
       announceOnly: input.announceOnly,

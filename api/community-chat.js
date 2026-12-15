@@ -1182,12 +1182,13 @@ async function handleBridge(req, res) {
           description: command.description,
           channelType: 'private',
           memberIds: command.memberIds,
+          ...(command.ministryAccess ? { ministryAccess: command.ministryAccess, announceOnly: command.announceOnly } : {}),
         });
         if (!upstream.ok) return fail(upstream, 'Could not create the group.');
         const created = sanitizeChatChannel(await upstream.json().catch(() => null));
         if (!created) return json(res, 502, { ok: false, code: 'invalid_upstream', message: 'Could not create the group.' });
         if (command.announceOnly) {
-          await call('room-settings', 'POST', { channelId: created.id, announceOnly: true }).catch(() => null);
+          if (!command.ministryAccess) await call('room-settings', 'POST', { channelId: created.id, announceOnly: true }).catch(() => null);
           created.announceOnly = true;
         }
         return json(res, 200, { ok: true, channel: created });

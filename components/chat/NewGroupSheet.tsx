@@ -6,11 +6,13 @@ import { createGroup } from '../../lib/communityChatClient';
 
 /** Leaders: create a group (like WhatsApp "New group"). */
 export const NewGroupSheet: React.FC<{
+  canOpenToMembers: boolean;
   onClose: () => void;
   onCreated: (channel: CommunityChatChannel) => void;
-}> = ({ onClose, onCreated }) => {
+}> = ({ canOpenToMembers, onClose, onCreated }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [access, setAccess] = useState('restricted');
   const [announceOnly, setAnnounceOnly] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,6 +26,7 @@ export const NewGroupSheet: React.FC<{
         name: name.trim(),
         description: description.trim(),
         kind: 'private',
+        ...(canOpenToMembers && access === 'signed_in' ? { ministryAccess: 'signed_in' } as const : {}),
         ministryId: null,
         memberIds: [],
         announceOnly,
@@ -89,9 +92,15 @@ export const NewGroupSheet: React.FC<{
           </span>
         </label>
 
-        <p className="mt-5 text-sm text-gray-700">
-          Access is limited to moderators, pastors, apostles, and site administrators.
-        </p>
+        {canOpenToMembers ? (
+          <label className="mt-5 block text-sm font-bold text-gray-700">Room access
+            <select value={access} disabled={busy} onChange={event => setAccess(event.target.value)}
+              className="mt-1 block min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-3 text-ink">
+              <option value="restricted">Restricted</option>
+              <option value="signed_in">All approved signed-in members</option>
+            </select>
+          </label>
+        ) : <p className="mt-5 text-sm text-gray-700">Access is limited to moderators, pastors, apostles, and site administrators.</p>}
 
         {error ? <p className="text-sm text-burgundy font-semibold mt-4">{error}</p> : null}
         <button
