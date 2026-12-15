@@ -7,6 +7,7 @@ export type CommunityChatChannel = {
   /** Present when Vault returns a ministry-scoped channel the member can already access. */
   ministryId: string | null;
   locked?: boolean;
+  inviteOnly?: boolean;
   /** Announcements room: only leaders post; everyone reads and reacts. */
   announceOnly?: boolean;
 };

@@ -15,6 +15,7 @@ import {
   fetchHuddleStatuses,
   fetchHuddleCanStart,
   fetchRoomInfo,
+  type MinistryRoomAccess,
   editChatMessage,
   removeChatMessage,
   reportChatMessage,
@@ -159,6 +160,7 @@ export const CommunityChatRoomPage: React.FC = () => {
   const [conductTarget, setConductTarget] = useState<ConductTarget | null>(null);
   const [canDeleteOthers, setCanDeleteOthers] = useState(false);
   const [canManage, setCanManage] = useState(false);
+  const [ministryAccess, setMinistryAccess] = useState<MinistryRoomAccess | null>();
   const [roomVisibility, setRoomVisibility] = useState<string | null>(null);
   const [roomDescription, setRoomDescription] = useState<string | null>(null);
   const [pins, setPins] = useState<ChatPinned[]>([]);
@@ -368,6 +370,7 @@ export const CommunityChatRoomPage: React.FC = () => {
 
   useEffect(() => {
     setCanDeleteOthers(false);
+    setMinistryAccess(undefined);
     if (isDm || !validChannel || memberAccessState !== 'approved_member') return;
     let alive = true;
     setCanStart(null);
@@ -384,6 +387,7 @@ export const CommunityChatRoomPage: React.FC = () => {
           setCanPost(info.canPost);
           setCanPin(info.canPin);
           setCanManage(info.canManage);
+          setMinistryAccess(info.ministryAccess);
           setCanDeleteOthers(info.canDeleteOthers);
           setRoomVisibility(info.visibility);
           setRoomDescription(info.description);
@@ -1620,6 +1624,8 @@ export const CommunityChatRoomPage: React.FC = () => {
 
       {infoOpen ? (
         <GroupInfoSheet
+          key={channelId}
+          ministryAccess={ministryAccess}
           channelId={channelId}
           name={roomTitle}
           description={roomDescription}
@@ -1632,6 +1638,7 @@ export const CommunityChatRoomPage: React.FC = () => {
             if (patch.name) setVaultRoomName(patch.name);
             if (patch.description !== undefined) setRoomDescription(patch.description);
             if (patch.announceOnly !== undefined) setAnnounceOnly(patch.announceOnly);
+            if (patch.ministryAccess !== undefined) setMinistryAccess(patch.ministryAccess);
           }}
         />
       ) : null}

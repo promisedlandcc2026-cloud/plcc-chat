@@ -7,6 +7,7 @@ import {
   fetchGroupMembers,
   removeGroupMember,
   updateGroupSettings,
+  type MinistryRoomAccess,
 } from '../../lib/communityChatClient';
 import { PeoplePicker } from './PeoplePicker';
 
@@ -22,10 +23,11 @@ export const GroupInfoSheet: React.FC<{
   visibility: string | null;
   announceOnly: boolean;
   canManage: boolean;
+  ministryAccess?: MinistryRoomAccess | null;
   selfId: string;
   onClose: () => void;
-  onChanged: (patch: { name?: string; description?: string | null; announceOnly?: boolean }) => void;
-}> = ({ channelId, name, description, visibility, announceOnly, canManage, selfId, onClose, onChanged }) => {
+  onChanged: (patch: { name?: string; description?: string | null; announceOnly?: boolean; ministryAccess?: MinistryRoomAccess | null }) => void;
+}> = ({ channelId, name, description, visibility, announceOnly, canManage, ministryAccess, selfId, onClose, onChanged }) => {
   const [members, setMembers] = useState<ChatPerson[] | null>(null);
   const [adding, setAdding] = useState<ChatPerson[]>([]);
   const [showAdd, setShowAdd] = useState(false);
@@ -33,6 +35,9 @@ export const GroupInfoSheet: React.FC<{
   const [editDesc, setEditDesc] = useState(description || '');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [accessChoice, setAccessChoice] = useState<MinistryRoomAccess | 'default'>();
+  const [accessSaved, setAccessSaved] = useState(false);
+  const selectedAccess = accessChoice ?? ministryAccess ?? 'default';
   const isOpen = visibility === 'open';
 
   useEffect(() => {
@@ -65,6 +70,13 @@ export const GroupInfoSheet: React.FC<{
       await updateGroupSettings(channelId, { announceOnly: !announceOnly });
       onChanged({ announceOnly: !announceOnly });
     });
+
+  const saveAccess = () => run('access', async () => {
+    const mode = selectedAccess === 'default' ? null : selectedAccess;
+    await updateGroupSettings(channelId, { ministryAccess: mode });
+    onChanged({ ministryAccess: mode });
+    setAccessSaved(true);
+  });
 
   const addPeople = () =>
     run('add', async () => {
@@ -105,6 +117,29 @@ export const GroupInfoSheet: React.FC<{
           </p>
         ) : null}
 
+        {ministryAccess !== undefined && (
+          <section className="mb-3 space-y-3 rounded-2xl border border-gray-200 bg-white p-4">
+            <label htmlFor="gi-room-access" className="block font-bold text-[#1A1A1A]">Room access</label>
+            <select id="gi-room-access" value={selectedAccess} disabled={busy !== null}
+              className="min-h-[44px] w-full rounded-xl border border-gray-200 bg-white px-3 text-[#1A1A1A]"
+              onChange={(event) => {
+                setAccessChoice(event.target.value as MinistryRoomAccess | 'default');
+                setAccessSaved(false);
+              }}>
+              <option value="default">Use previous access rules</option>
+              <option value="locked">Locked · invite only</option>
+              <option value="department">Unlocked · linked department members</option>
+              <option value="signed_in">Unlocked · all approved signed-in members</option>
+            </select>
+            {selectedAccess === 'signed_in' && <p className="text-sm text-gray-700">Approved members can enter and read this room’s existing messages.</p>}
+            {selectedAccess === 'locked' && <p className="text-sm text-gray-700">Leadership, moderators, department heads, and invited members can still enter.</p>}
+            <button type="button" disabled={busy !== null || selectedAccess === (ministryAccess ?? 'default')}
+              onClick={() => void saveAccess()} className="min-h-[44px] rounded-xl bg-burgundy px-4 font-bold text-white disabled:opacity-60">
+              {busy === 'access' ? 'Saving…' : 'Save room access'}
+            </button>
+            {accessSaved && <p role="status" className="text-sm text-green-800">Room access saved.</p>}
+          </section>
+        )}
         {!canManage ? (
           <p className="text-sm text-gray-500">Only this group’s admins can change its settings or members.</p>
         ) : (
