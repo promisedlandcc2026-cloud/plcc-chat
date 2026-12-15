@@ -185,7 +185,7 @@ export function sanitizeChatChannel(channel) {
 
   if (c.locked === true) {
     if (isDm || visibilityRaw !== 'ministry') return null;
-    return { id, name: rawName, description: null, visibility: 'ministry', type: null, ministryId: null, locked: true };
+    return { id, name: rawName, description: null, visibility: 'ministry', type: null, ministryId: null, locked: true, ...(c.inviteOnly === true ? { inviteOnly: true } : {}) };
   }
 
   const ministryIdRaw =

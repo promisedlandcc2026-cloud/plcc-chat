@@ -96,6 +96,28 @@ describe('bridge', () => {
     return res;
   };
 
+  it('forwards the Vault’s ministry access state and preserves an omitted value', async () => {
+    for (const ministryAccess of [null, 'locked', 'department', 'signed_in', 'setup_required', undefined]) {
+      reply.body = {ok:true, ministryAccess};
+      const res = await run('room-info', {channelId:CH});
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.ministryAccess, ministryAccess);
+      assert.equal(Object.hasOwn(res.body, 'ministryAccess'), ministryAccess !== undefined);
+    }
+  });
+
+  it('forwards valid room access changes to the Vault for authorization', async () => {
+    for (const ministryAccess of [null, 'locked', 'department', 'signed_in']) {
+      const res = await run('room-settings', {channelId:CH, ministryAccess});
+      assert.equal(res.statusCode, 200);
+      assert.deepEqual(JSON.parse(calls.at(-1).init.body), {channelId:CH, ministryAccess});
+    }
+    const before = calls.length;
+    const rejected = await run('room-settings', {channelId:CH, ministryAccess:'setup_required'});
+    assert.equal(rejected.statusCode, 400);
+    assert.equal(calls.length, before);
+  });
+
   it('database-down route works without a session and forwards only the pass', async () => {
     reply.body = { ok: true, fallback: true, token: 'lk', url: 'wss://awc.livekit.cloud', roomName: 'r', channelId: CH };
     const res = await run('huddle-token-fallback', { channelId: CH, fallbackPass: PASS }, undefined);

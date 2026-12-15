@@ -97,6 +97,8 @@ import {
  * POST /api/community-chat?resource=prayer-request { content, category, shareWith }  → Canaan Prayer Wall
  */
 
+const MINISTRY_ACCESS_MODES = new Set([null, 'locked', 'department', 'signed_in']);
+
 const UPSTREAM_TIMEOUT_MS = 15000;
 const TOKEN_UPSTREAM_TIMEOUT_MS = 20000;
 const ALLOWED_RESOURCES = new Set([
@@ -1146,11 +1148,15 @@ async function handleBridge(req, res) {
         return json(res, 200, { ok: true, pinned: sanitizePinned(body?.pinned) });
       }
       if (resource === 'room-settings') {
-        if (!only(['channelId', 'announceOnly', 'name', 'description']) || !UUID_RE.test(String(b.channelId || ''))) return bad();
+        if (!only(['channelId', 'announceOnly', 'name', 'description', 'ministryAccess']) || !UUID_RE.test(String(b.channelId || ''))) return bad();
         const payload = { channelId: b.channelId };
         if (typeof b.announceOnly === 'boolean') payload.announceOnly = b.announceOnly;
         if (typeof b.name === 'string') payload.name = b.name.slice(0, 80);
         if (typeof b.description === 'string') payload.description = b.description.slice(0, 300);
+        if (Object.hasOwn(b, 'ministryAccess')) {
+          if (!MINISTRY_ACCESS_MODES.has(b.ministryAccess)) return bad();
+          payload.ministryAccess = b.ministryAccess;
+        }
         const upstream = await call('room-settings', 'POST', payload);
         if (!upstream.ok) return fail(upstream, 'Could not save the group settings.');
         const body = await upstream.json().catch(() => null);
@@ -1742,6 +1748,9 @@ async function handleBridge(req, res) {
               canPost: body?.canPost !== false,
               canPin: body?.canPin === true,
               canManage: body?.canManage === true,
+              ...(MINISTRY_ACCESS_MODES.has(body?.ministryAccess) || body?.ministryAccess === 'setup_required'
+                ? { ministryAccess: body.ministryAccess }
+                : {}),
               canDeleteOthers: body?.canDeleteOthers === true,
               pinned: sanitizePinned(body?.pinned),
             }
