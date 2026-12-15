@@ -1741,6 +1741,7 @@ async function handleBridge(req, res) {
           ? {
               topic,
               canStart: body?.canStart === true,
+              canInviteDepartment: body?.canInviteDepartment === true,
               name: typeof body?.name === 'string' ? body.name.slice(0, 120) : null,
               announceOnly: body?.announceOnly === true,
               visibility: typeof body?.visibility === 'string' ? body.visibility.slice(0, 20) : null,

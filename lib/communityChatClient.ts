@@ -554,6 +554,7 @@ export async function fetchHuddleStatuses(
 }
 
 export type ChatRoomInfo = {
+  canInviteDepartment: boolean;
   /** Private live-update channel for this room (null when the Vault has none). */
   topic: string | null;
   canStart: boolean;
@@ -585,6 +586,7 @@ export async function fetchRoomInfo(channelId: string): Promise<ChatRoomInfo | n
     return {
       topic: typeof b.topic === 'string' ? b.topic : null,
       canStart: b.canStart === true,
+      canInviteDepartment: b.canInviteDepartment === true,
       muted: b.muted === true,
       name: typeof b.name === 'string' && b.name ? b.name : null,
       announceOnly: b.announceOnly === true,
@@ -1128,6 +1130,20 @@ export async function fetchCanaanWorkspaceToken(signal: AbortSignal): Promise<st
   if (!response.ok) return null;
   const { tokenHash } = await response.json();
   return typeof tokenHash === 'string' ? tokenHash : null;
+}
+
+export async function createDepartmentCallInvite(channelId: string): Promise<string> {
+  const response = await authedFetch('/api/community-chat?resource=ka-link-department-invite', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'create', channelId }),
+  });
+  const data = await response.json().catch(() => null);
+  if (response.ok && data?.ok && typeof data.invite === 'string') {
+    const url = new URL('/ministry-invite', window.location.origin);
+    url.searchParams.set('k', data.invite);
+    return url.href;
+  }
+  throw new Error(data?.message || 'Could not create the department invitation.');
 }
 
 export async function redeemDepartmentInvite(invite: string): Promise<
