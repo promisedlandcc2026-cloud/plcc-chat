@@ -80,6 +80,18 @@ export function videoPreload(dataSaver: boolean): 'none' | 'metadata' {
   return dataSaver ? 'none' : 'metadata';
 }
 
+/**
+ * Rough data use for an hour of prayer, shown before joining.
+ * Conservative estimates, not measurements: voice is Opus at roughly 32–64 kbps
+ * received; camera video adds roughly 150–400 MB an hour depending on how many
+ * cameras are on (LiveKit adaptive stream sends small tiles at low resolution).
+ */
+export function dataUseEstimate(dataSaver: boolean): { label: string; detail: string } {
+  return dataSaver
+    ? { label: 'About 15–30 MB per hour', detail: 'Voices and shared slides only. Estimate.' }
+    : { label: 'About 150–400 MB per hour', detail: 'Includes camera video. Estimate.' };
+}
+
 // ---------------------------------------------------------------------------
 // #30 connection quality
 // ---------------------------------------------------------------------------

@@ -86,6 +86,7 @@ import {
   awayLabel,
   decodeAwayWire,
   encodeAwayWire,
+  dataUseEstimate,
   readDataSaver,
   shouldSubscribeTrack,
   signalLabel,
@@ -3966,6 +3967,23 @@ export const ConnectVoiceHuddle: React.FC<Props> = ({
                           Reload
                         </button>
                       ) : null}
+                      <div className="pr-datasaver" data-testid="ka-link-prejoin-data-saver">
+                        <span>
+                          <strong>{dataSaver ? 'Data Saver on' : 'Data Saver off'}</strong>
+                          {' · '}
+                          {dataUseEstimate(dataSaver).label}
+                          <br />
+                          <small className="opacity-75">{dataUseEstimate(dataSaver).detail}</small>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setDataSaver(!dataSaver)}
+                          aria-pressed={dataSaver}
+                          aria-label={dataSaver ? 'Turn Data Saver off' : 'Turn Data Saver on'}
+                        >
+                          {dataSaver ? 'Turn off' : 'Turn on'}
+                        </button>
+                      </div>
                       <button type="button" onClick={() => void join()} className="pr-join-go">
                         {mode === 'start' ? 'Start Ka Link' : 'Join prayer room'}
                       </button>
