@@ -11,7 +11,8 @@
 import { getValidAccessToken } from './authAccessToken';
 import { detectInstallPlatform, isRunningInstalled } from './installPrompt';
 
-export type AlertTopic = 'chat';
+/** 'chat' = new messages; 'gathering' = prayer reminders (lib/prayerReminders.ts). */
+export type AlertTopic = 'chat' | 'gathering';
 const CHAT_TOPICS: AlertTopic[] = ['chat'];
 
 export type AlertsState =
@@ -78,14 +79,17 @@ export async function getAlertsState(): Promise<AlertsState> {
   const sub = await currentSubscription().catch(() => null);
   const status = await api(`?action=status${sub ? `&endpoint=${encodeURIComponent(sub.endpoint)}` : ''}`);
   if (!status.enabled) return { kind: 'not-set-up' };
-  if (sub && status.subscribed && Notification.permission === 'granted') return { kind: 'on', topics: CHAT_TOPICS };
+  if (sub && status.subscribed && Notification.permission === 'granted') {
+    const topics = (Array.isArray(status.topics) ? status.topics : CHAT_TOPICS).filter((t: string) => t === 'chat' || t === 'gathering');
+    return { kind: 'on', topics: topics.length ? topics : CHAT_TOPICS };
+  }
   if (sub && Notification.permission === 'granted') {
     // Phone still has a subscription the Vault doesn't know (new account on
     // this phone, or the browser renewed it): quietly save it again.
     try {
       const saved = await api('?action=subscribe', {
         method: 'POST',
-        body: JSON.stringify({ subscription: sub.toJSON(), topics: CHAT_TOPICS }),
+        body: JSON.stringify({ subscription: sub.toJSON(), topics: ['chat', 'gathering'] }),
       });
       return { kind: 'on', topics: saved.topics || CHAT_TOPICS };
     } catch {

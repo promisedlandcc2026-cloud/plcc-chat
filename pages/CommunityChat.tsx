@@ -87,6 +87,7 @@ import { fetchIntercessorsAccess } from '../lib/intercessorsClient';
 import { useActiveKaLink } from '../context/ActiveKaLinkContext';
 import { refreshEmergencyPasses } from '../lib/emergencyEntry';
 import { readSavedPrayerRooms } from '../lib/outageCache';
+import { PrayerReminders } from '../components/chat/PrayerReminders';
 
 const GATHERING_ICONS: Record<PrayerGatheringKey, React.ReactNode> = {
   'morning-glory': <Sunrise size={22} aria-hidden />,
@@ -783,6 +784,13 @@ export const CommunityChatPage: React.FC<{ showDailyVerse?: boolean }> = ({ show
           ) : null}
           {activeTab === 'prayer' ? (
             <div role="tabpanel" id="chat-panel-prayer" aria-labelledby="chat-tab-prayer">
+              <PrayerReminders
+                roomPath={(key) => {
+                  const room = gatherings[key];
+                  if (!room) return null;
+                  return isHuddleChannelLive(huddleByChannel[room.id]) ? huddleRoomPath(room.id, 'join') : `/community/chat/${room.id}`;
+                }}
+              />
               <p className="kl-hint">Tap a gathering to open its room. <span className="kl-live-word">Live</span> means people are praying now.</p>
               <ul className="kl-list">
                 {PRAYER_GATHERINGS.map((g) => {

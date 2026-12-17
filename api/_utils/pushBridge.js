@@ -4,6 +4,9 @@
  *   POST /api/push?action=subscribe   { subscription, topics }
  *   POST /api/push?action=unsubscribe { endpoint }
  *   POST /api/push?action=test
+ *   GET  /api/push?action=reminders            (prayer reminders: schedule + my choices)
+ *   POST /api/push?action=reminders { prefs }  (save my choices)
+ *   POST /api/push?action=schedule  { items }  (Ka Link Admins: prayer times)
  * → PLCC Canaan /api/vault?resource=push (stores phones, sends the alerts).
  * Rides on api/vault-news.js (bridge=push) for the Hobby function limit.
  * Staff broadcasts are sent from the Vault itself, never through Connect.
@@ -24,6 +27,10 @@ export function pushUpstreamQuery(method, query) {
     const qs = new URLSearchParams({ resource: 'push', action: 'status' });
     if (endpoint && endpoint.length <= 1000 && endpoint.startsWith('https://')) qs.set('endpoint', endpoint);
     return { ok: true, qs: qs.toString() };
+  }
+  if (method === 'GET' && action === 'reminders') return { ok: true, qs: 'resource=push&action=reminders' };
+  if (method === 'POST' && (action === 'reminders' || action === 'schedule')) {
+    return { ok: true, qs: `resource=push&action=${action}` };
   }
   if (method === 'POST' && (action === 'subscribe' || action === 'unsubscribe' || action === 'test')) {
     return { ok: true, qs: `resource=push&action=${action}` };
